@@ -69,7 +69,7 @@ const Hero: React.FC = () => {
              <span className="text-[#CCFF00] font-mono tracking-[0.5em] text-xs font-bold uppercase">Player Profile</span>
              <div className="w-10 h-[1px] bg-[#CCFF00]" />
           </div>
-          <h2 className="text-white/40 font-mono text-[11px] uppercase tracking-[0.3em] mb-2">Profile: {PLAYER_TITLE}</h2>
+          <h2 className="text-white/60 font-mono text-[11px] uppercase tracking-[0.3em] mb-2">Profile: {PLAYER_TITLE}</h2>
         </div>
 
         {/* Bounded by viewport *height* as well as width: at a fixed 13rem the

@@ -27,7 +27,7 @@ const StarRating: React.FC<StarRatingProps> = ({
           <svg
             key={index}
             className={`${sizeClasses[size]} ${
-              isFilled ? 'text-[#CCFF00]' : 'text-white/20'
+              isFilled ? 'text-[#CCFF00]' : 'text-white/35'
             } transition-colors`}
             fill="currentColor"
             viewBox="0 0 20 20"

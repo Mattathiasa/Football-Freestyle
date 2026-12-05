@@ -69,7 +69,7 @@ const Logo: React.FC<LogoProps> = ({
               ${variant === 'navigation' ? 'hidden sm:block' : ''}
             `}
           >
-            Mattathias <span className="text-white/40">Abraham</span>
+            Mattathias <span className="text-white/55">Abraham</span>
           </span>
           {variant === 'hero' && (
             <span className="text-[#CCFF00] font-mono text-xs uppercase tracking-[0.3em] mt-1">

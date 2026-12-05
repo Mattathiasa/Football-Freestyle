@@ -104,7 +104,7 @@ const ArchiveCard: React.FC<ArchiveCardProps> = ({
             {clip.category}
           </span>
           {dateLabel && (
-            <span className="text-white/40 font-mono text-[10px] md:text-[11px] uppercase tracking-widest">
+            <span className="text-white/60 font-mono text-[10px] md:text-[11px] uppercase tracking-widest">
               {dateLabel}
             </span>
           )}

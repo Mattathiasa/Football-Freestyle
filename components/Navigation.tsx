@@ -156,7 +156,7 @@ const Navigation: React.FC = () => {
               onClick={e => scrollTo(e, item.id)}
               aria-current={activeSection === item.id ? 'true' : undefined}
               className={`relative group py-2 font-mono font-bold uppercase tracking-[0.3em] text-xs lg:text-sm transition-all ${
-                activeSection === item.id ? 'text-[#CCFF00]' : 'text-white/30 hover:text-white/80'
+                activeSection === item.id ? 'text-[#CCFF00]' : 'text-white/60 hover:text-white'
               }`}
             >
               {item.label}
@@ -245,7 +245,7 @@ const Navigation: React.FC = () => {
 
             {/* Footer info */}
             <div className="p-6 border-t border-white/8">
-              <div className="text-white/40 font-mono text-[11px] uppercase tracking-[0.4em] mb-1">Football Portfolio</div>
+              <div className="text-white/60 font-mono text-[11px] uppercase tracking-[0.4em] mb-1">Football Portfolio</div>
               <div className="text-[#CCFF00]/50 font-mono text-xs uppercase tracking-[0.3em]">{PLAYER_NAME}</div>
             </div>
 
