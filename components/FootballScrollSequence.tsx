@@ -136,19 +136,24 @@ function renderFrame(
   let shiftY = 0;
   if (vw >= 768) {
     const countsIn = smooth(0.44, 0.50, progress) * (1 - smooth(0.58, 0.61, progress));
-    shiftY = -countsIn * vh * 0.12;
+    shiftY = -countsIn * vh * 0.17;
   }
+
+  // The closing CTA is centred and has nowhere to move to, so the ball gets out
+  // of its way instead — white display type over a white sphere was unreadable
+  // at every width. Fully clear by the time the CTA reaches full opacity.
+  const outro = 1 - smooth(0.82, 0.88, progress);
 
   const cx = vw / 2 + shiftX;
   const cy = vh / 2 + shiftY;
   const R  = Math.min(vw, vh) * 0.22;
 
   // Phase windows (map to canvas phases)
-  const ballFade    = clamp(progress / 0.06, 0, 1);
+  const ballFade    = clamp(progress / 0.06, 0, 1) * outro;
   const assemblePct = clamp(progress / 0.30, 0, 1);
   const rotatePct   = clamp((progress - 0.26) / 0.30, 0, 1);
-  // Rings and HUD come up with the counts beat.
-  const dataPct     = clamp((progress - 0.44) / 0.40, 0, 1);
+  // Rings and HUD come up with the counts beat, and leave with the ball.
+  const dataPct     = clamp((progress - 0.44) / 0.40, 0, 1) * outro;
   const rotAngle    = elapsed * 0.26 + rotatePct * Math.PI * 1.6;
 
   // ── Ambient glow ──────────────────────────────────────────────────────────
