@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PLAYER_NAME } from '../constants';
 import Logo from './Logo';
+import { useScrollLock } from './useScrollLock';
 
 const NAV_ITEMS = [
   { id: 'journey',    label: 'Journey',    sub: 'The Story'      },
@@ -34,11 +35,7 @@ const Navigation: React.FC = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Lock body scroll when mobile menu open
-  useEffect(() => {
-    document.body.style.overflow = isMobileMenuOpen ? 'hidden' : 'auto';
-    return () => { document.body.style.overflow = 'auto'; };
-  }, [isMobileMenuOpen]);
+  useScrollLock(isMobileMenuOpen);
 
   // Close on outside click
   useEffect(() => {

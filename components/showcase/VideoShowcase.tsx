@@ -6,6 +6,7 @@ import { Highlight } from '../../types';
 import FeaturedReel from './FeaturedReel';
 import ArchiveGrid from './ArchiveGrid';
 import { getFeaturedClips } from './featured';
+import { useScrollLock } from '../useScrollLock';
 
 const VideoPlayer = React.lazy(() => import('../VideoPlayer'));
 
@@ -16,12 +17,7 @@ const VideoShowcase: React.FC = () => {
   const [activeHighlight, setActiveHighlight] = useState<Highlight | null>(null);
   const featured = useMemo(() => getFeaturedClips(HIGHLIGHTS), []);
 
-  useEffect(() => {
-    document.body.style.overflow = activeHighlight ? 'hidden' : 'auto';
-    return () => {
-      document.body.style.overflow = 'auto';
-    };
-  }, [activeHighlight]);
+  useScrollLock(activeHighlight !== null);
 
   // Re-measure pin/trigger positions once everything above (hero video poster,
   // fonts, thumbnails) has settled. The app mounts after the LoadingScreen, so
