@@ -22,3 +22,9 @@
   outline-offset: 3px;
   border-radius: 4px;
 }
+
+/* The video player owns the screen while it is open. Set as a root data
+   attribute by VideoPlayer so nothing has to mutate the nav's inline style. */
+html[data-player-open] nav {
+  display: none;
+}

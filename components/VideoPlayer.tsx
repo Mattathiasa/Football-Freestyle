@@ -8,6 +8,7 @@ interface VideoPlayerProps {
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -79,19 +80,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
 
   useEffect(() => clearHideTimer, [clearHideTimer]);
 
-  // Hide navigation when video player is mounted
+  // Flag the open player on the root element and let CSS hide the nav. Writing
+  // nav.style.display directly meant guessing what to restore on unmount — it
+  // hardcoded 'flex', which would clobber any future change to the nav layout.
   useEffect(() => {
-    // Hide navigation
-    const nav = document.querySelector('nav');
-    if (nav) {
-      nav.style.display = 'none';
-    }
-    
-    // Show navigation when component unmounts
+    document.documentElement.dataset.playerOpen = 'true';
     return () => {
-      if (nav) {
-        nav.style.display = 'flex';
-      }
+      delete document.documentElement.dataset.playerOpen;
     };
   }, []);
 
@@ -161,12 +156,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
     seekTo(newTime);
   }, [duration, seekTo]);
 
-  // Toggle fullscreen
+  // Fullscreen the player, not the whole document: fullscreening <html> left the
+  // page's own scrollbars and background in the composited output.
   const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(console.error);
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
     } else {
-      document.exitFullscreen().catch(console.error);
+      containerRef.current?.requestFullscreen().catch(() => {});
     }
   }, []);
 
@@ -218,13 +214,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
 
   // Focus management: initial focus on close button + Tab focus trap
   useEffect(() => {
-    const container = document.querySelector('.video-player-container');
+    const container = containerRef.current;
     const closeBtn = container?.querySelector('[data-close-player]');
     if (closeBtn instanceof HTMLElement) closeBtn.focus();
 
     const handleTab = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' || !container) return;
-      const focusables = Array.from(
+      const focusables: HTMLElement[] = Array.from(
         container.querySelectorAll<HTMLElement>('button, a[href], input, [tabindex]:not([tabindex="-1"])')
       );
       if (!focusables.length) return;
@@ -300,6 +296,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
 
   return (
     <div
+      ref={containerRef}
       role="dialog"
       aria-modal="true"
       aria-label={`Playing ${highlight.title}`}
