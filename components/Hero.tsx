@@ -36,7 +36,7 @@ const Hero: React.FC = () => {
     <section className="relative h-screen w-full flex items-center justify-center overflow-hidden bg-black">
       <video
         ref={videoRef}
-        className="absolute top-0 left-0 w-full h-full object-cover opacity-40 brightness-75 grayscale group-hover:grayscale-0 transition-all duration-1000"
+        className="absolute top-0 left-0 w-full h-full object-cover opacity-40 brightness-75 grayscale"
         preload="none"
         poster={HERO_POSTER}
         loop
