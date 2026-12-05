@@ -127,13 +127,6 @@ const Navigation: React.FC = () => {
     setIsMobileMenuOpen(false);
   };
 
-  const handleLogoKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
   return (
     <>
       {/* ── Desktop / base nav ─────────────────────────────────────────────── */}
@@ -145,16 +138,14 @@ const Navigation: React.FC = () => {
         }`}
       >
         {/* Logo */}
-        <div
+        <button
+          type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          onKeyDown={handleLogoKeyDown}
-          role="button"
-          tabIndex={0}
           aria-label="Back to top"
           className="cursor-pointer"
         >
           <Logo variant="navigation" size="medium" showText={true} />
-        </div>
+        </button>
 
         {/* Desktop links */}
         <div className="hidden md:flex gap-8 lg:gap-12 items-center">

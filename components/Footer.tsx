@@ -19,16 +19,9 @@ const Footer: React.FC = () => {
     <footer id="footer" className="bg-obsidian py-24 md:py-32 px-6 relative border-t border-white/5 overflow-hidden">
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="flex flex-col items-center text-center">
-          <div 
+          <button
+            type="button"
             onClick={scrollToTop}
-            onKeyDown={(e: React.KeyboardEvent) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                scrollToTop();
-              }
-            }}
-            role="button"
-            tabIndex={0}
             aria-label="Back to top"
             className="group cursor-pointer mb-12 relative"
           >
@@ -39,7 +32,7 @@ const Footer: React.FC = () => {
             <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 text-[8px] font-mono text-[#CCFF00] uppercase tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
               Back to Start
             </div>
-          </div>
+          </button>
           
           <div className="flex items-center gap-4 mb-6">
             <div className="w-8 h-[2px] bg-[#CCFF00]" />
