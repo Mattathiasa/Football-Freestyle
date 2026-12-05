@@ -5,6 +5,38 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+/**
+ * This script does not regenerate thumbnails in place — it rewrites
+ * constants.tsx wholesale from the hardcoded array below.
+ *
+ * That array carries only id, title, category, tags, videoUrl, description and
+ * stats. Running it therefore DISCARDS every other field the live archive now
+ * has: all 11 `date` values, all 11 `rating` values, every `featured` flag (so
+ * the featured reel empties), plus `skillType`, `surface` and `progressTag`.
+ *
+ * It is kept because the thumbnail-URL generation below is still useful, but it
+ * now refuses to run without --force so it cannot destroy that data by
+ * accident.
+ */
+if (!process.argv.includes('--force')) {
+  console.error(`
+This script OVERWRITES constants.tsx from a hardcoded array.
+
+It would discard, for every clip:
+  date, rating, featured, skillType, surface, progressTag
+
+Those fields exist in the live archive and are not reproduced here, so the
+featured reel and every clip date would be lost.
+
+If that is genuinely what you want:
+  node scripts/clean-and-regenerate-thumbnails.js --force
+
+To only refresh thumbnail URLs, edit constants.tsx directly — generateThumbnailUrl
+below is the transformation it uses.
+`);
+  process.exit(1);
+}
+
 // Read the current constants file
 const constantsPath = path.join(__dirname, '../constants.tsx');
 let constantsContent = fs.readFileSync(constantsPath, 'utf8');
@@ -518,13 +550,6 @@ const newConstantsContent = `import { Highlight } from './types';
 export const PLAYER_NAME = "Mattathias Abraham";
 export const PLAYER_TITLE = "Football Creator & Skill Enthusiast";
 export const PLAYER_TAGLINE = "Built on faith. Driven by football.";
-
-export const MILESTONES = {
-  hoursTrained: "2,400+",
-  skillsMastered: "42",
-  clipsShared: "150+",
-  passionLevel: "100%"
-};
 
 /**
  * HIGHLIGHTS ARCHIVE

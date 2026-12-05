@@ -181,6 +181,14 @@ ok('hero renders no fake tracking readout', !/TRACKING_POSITION/.test(code(hero)
 ok('journey eyebrows render their label, not a chapter counter',
   !/Chapter_0/.test(code(journey)));
 
+// The regenerate script rewrites constants.tsx from a hardcoded array that
+// carries no date/rating/featured fields; it must not be runnable by accident.
+const regen = read('scripts/clean-and-regenerate-thumbnails.js');
+ok('regenerate script is gated behind --force',
+  regen.includes("process.argv.includes('--force')"));
+ok('regenerate script cannot reinstate the invented MILESTONES',
+  !regen.includes('hoursTrained') && !regen.includes('150+'));
+
 // Archive controls must match the data that exists.
 ok('archive has a search control', /archive-search/.test(grid));
 ok('archive has no sort-by-date/rating (42 of 53 clips lack both)',
