@@ -442,7 +442,7 @@ const FootballScrollSequence: React.FC = () => {
         {/* ── Beat 1: INTRO ──────────────────────────────────────────────────── */}
         {(() => { const { opacity, y } = vis('intro'); return opacity > 0.01 && (
           <div
-            className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-6"
+            className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-6 pt-[calc(var(--nav-height)+1rem)] pb-24"
             style={{ opacity, transform: `translateY(${y}px)` }}
           >
             {eyebrow(1, 'The Beautiful Game', 'center')}
@@ -505,7 +505,7 @@ const FootballScrollSequence: React.FC = () => {
 
             {/* Mobile: top panel */}
             <div
-              className="absolute top-[6%] left-4 right-4 flex flex-col items-center text-center md:hidden pointer-events-none"
+              className="absolute top-[calc(var(--nav-height)+1rem)] left-4 right-4 flex flex-col items-center text-center md:hidden pointer-events-none"
               style={{ opacity, transform: `translateY(${y}px)` }}
             >
               {eyebrow(2, 'Player Profile', 'center')}
@@ -537,7 +537,7 @@ const FootballScrollSequence: React.FC = () => {
         {/* ── Beat 3: BY THE NUMBERS ─────────────────────────────────────────── */}
         {(() => { const { opacity, y } = vis('counts'); return opacity > 0.01 && (
           <div
-            className="absolute inset-0 pointer-events-none flex flex-col justify-end items-center px-6 pt-[calc(var(--nav-height)+1rem)] pb-[11svh]"
+            className="absolute inset-0 pointer-events-none flex flex-col justify-end items-center px-6 pt-[calc(var(--nav-height)+1rem)] pb-28"
             style={{ opacity, transform: `translateY(${y}px)` }}
           >
             {eyebrow(3, 'By The Numbers', 'center')}
@@ -614,7 +614,7 @@ const FootballScrollSequence: React.FC = () => {
 
             {/* Mobile: bottom panel */}
             <div
-              className="absolute bottom-[7%] left-4 right-4 flex flex-col md:hidden pointer-events-none"
+              className="absolute bottom-28 left-4 right-4 flex flex-col md:hidden pointer-events-none"
               style={{ opacity, transform: `translateY(${y}px)` }}
             >
               {eyebrow(4, 'Archive Breakdown')}
@@ -633,7 +633,7 @@ const FootballScrollSequence: React.FC = () => {
         {/* ── Beat 5: CTA ────────────────────────────────────────────────────── */}
         {(() => { const { opacity, y } = vis('cta'); return opacity > 0.01 && (
           <div
-            className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pointer-events-none"
+            className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pointer-events-none pt-[calc(var(--nav-height)+1rem)] pb-24"
             style={{ opacity, transform: `translateY(${y}px)` }}
           >
             {eyebrow(6, 'The Archive', 'center')}
@@ -669,7 +669,7 @@ const FootballScrollSequence: React.FC = () => {
 
         {/* Scroll indicator */}
         <div
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2.5 pointer-events-none select-none"
+          className="absolute bottom-16 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2.5 pointer-events-none select-none"
           style={{ opacity: clamp(1 - dp / 0.06, 0, 1) }}
         >
           <span className="font-mono uppercase tracking-[0.55em]" style={{ fontSize: '9px', color: 'rgba(255,255,255,0.50)' }}>
@@ -679,7 +679,7 @@ const FootballScrollSequence: React.FC = () => {
         </div>
 
         {/* Progress dots */}
-        <div className="absolute right-4 md:right-6 top-1/2 -translate-y-1/2 flex flex-col gap-2 pointer-events-none">
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-7 flex flex-row gap-2 md:left-auto md:translate-x-0 md:bottom-auto md:right-6 md:top-1/2 md:-translate-y-1/2 md:flex-col pointer-events-none">
           {BEATS.map(b => {
             const active = dp >= b.start && dp <= b.end;
             const passed = dp > b.end;
