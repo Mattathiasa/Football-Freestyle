@@ -330,6 +330,7 @@ const eyebrow = (n: number, label: string, align: 'left' | 'center' | 'right' = 
 
 const FootballScrollSequence: React.FC = () => {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const stageRef   = useRef<HTMLDivElement>(null);
   const canvasRef  = useRef<HTMLCanvasElement>(null);
   const rawProg    = useRef(0);
   const smoothProg = useRef(0);
@@ -339,25 +340,41 @@ const FootballScrollSequence: React.FC = () => {
 
   const [dp, setDp] = useState(0); // display progress (throttled for React)
 
+  // Size the backing store from the canvas' own box. It is `absolute inset-0`
+  // inside an svh-tall stage, so window.innerHeight (the *dynamic* viewport on
+  // mobile) described a different rectangle and the scene came out stretched.
+  // Capping the ratio at 2 also stops 3x phones from filling nine times the
+  // pixels per frame for a scene that is mostly soft gradients.
   const handleResize = useCallback(() => {
     const c = canvasRef.current;
     if (!c) return;
-    const dpr = window.devicePixelRatio || 1;
-    c.width        = window.innerWidth  * dpr;
-    c.height       = window.innerHeight * dpr;
-    c.style.width  = `${window.innerWidth}px`;
-    c.style.height = `${window.innerHeight}px`;
+    const { clientWidth: w, clientHeight: h } = c;
+    if (w === 0 || h === 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width  = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
   }, []);
 
   const handleScroll = useCallback(() => {
     const w = wrapperRef.current;
-    if (!w) return;
-    rawProg.current = clamp(-w.getBoundingClientRect().top / (w.offsetHeight - window.innerHeight), 0, 1);
+    const stage = stageRef.current;
+    if (!w || !stage) return;
+    // Travel is the wrapper minus the sticky stage, both measured, so the beat
+    // timing stays correct no matter how the stage height is expressed.
+    const travel = w.offsetHeight - stage.offsetHeight;
+    rawProg.current =
+      travel > 0 ? clamp(-w.getBoundingClientRect().top / travel, 0, 1) : 0;
   }, []);
 
   useEffect(() => {
     handleResize();
-    window.addEventListener('resize', handleResize);
+    handleScroll();
+
+    const canvas = canvasRef.current;
+    const ro = canvas ? new ResizeObserver(handleResize) : null;
+    if (canvas && ro) ro.observe(canvas);
+
+    window.addEventListener('resize', handleScroll);
     window.addEventListener('scroll', handleScroll, { passive: true });
 
     const tick = (ts: number) => {
@@ -371,12 +388,14 @@ const FootballScrollSequence: React.FC = () => {
       setDp(prev => Math.abs(prev - q) > 0.002 ? q : prev);
 
       const c = canvasRef.current;
-      if (c) {
+      if (c && c.clientWidth > 0 && c.clientHeight > 0) {
         const ctx = c.getContext('2d');
         if (ctx) {
-          const dpr = window.devicePixelRatio || 1;
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          renderFrame(ctx, c.width / dpr, c.height / dpr, smoothProg.current, elapsed);
+          // Derived from the backing store actually in place, so it tracks the
+          // capped ratio above rather than re-reading devicePixelRatio.
+          const scale = c.width / c.clientWidth;
+          ctx.setTransform(scale, 0, 0, scale, 0, 0);
+          renderFrame(ctx, c.clientWidth, c.clientHeight, smoothProg.current, elapsed);
         }
       }
       rafRef.current = requestAnimationFrame(tick);
@@ -385,7 +404,8 @@ const FootballScrollSequence: React.FC = () => {
 
     return () => {
       cancelAnimationFrame(rafRef.current);
-      window.removeEventListener('resize', handleResize);
+      ro?.disconnect();
+      window.removeEventListener('resize', handleScroll);
       window.removeEventListener('scroll', handleScroll);
     };
   }, [handleResize, handleScroll]);
@@ -406,7 +426,7 @@ const FootballScrollSequence: React.FC = () => {
       style={{ height: `${SCROLL_VH}vh` }}
       className="relative"
     >
-      <div className="sticky top-0 h-svh w-full overflow-hidden" style={{ background: BG }}>
+      <div ref={stageRef} className="sticky top-0 h-svh w-full overflow-hidden" style={{ background: BG }}>
 
         {/* Canvas */}
         <canvas
