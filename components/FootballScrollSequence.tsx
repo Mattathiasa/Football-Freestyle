@@ -406,7 +406,7 @@ const FootballScrollSequence: React.FC = () => {
       style={{ height: `${SCROLL_VH}vh` }}
       className="relative"
     >
-      <div className="sticky top-0 h-screen w-full overflow-hidden" style={{ background: BG }}>
+      <div className="sticky top-0 h-svh w-full overflow-hidden" style={{ background: BG }}>
 
         {/* Canvas */}
         <canvas

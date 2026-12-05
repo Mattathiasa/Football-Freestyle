@@ -15,7 +15,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-obsidian selection:bg-[#CCFF00] selection:text-black">
+    <div className="min-h-svh bg-obsidian selection:bg-[#CCFF00] selection:text-black">
       <Navigation />
 
       <main className="relative z-10">

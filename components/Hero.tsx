@@ -33,7 +33,7 @@ const Hero: React.FC = () => {
   };
 
   return (
-    <section className="relative h-screen w-full flex items-center justify-center overflow-hidden bg-black">
+    <section className="relative min-h-svh w-full flex items-center justify-center overflow-hidden bg-black">
       <video
         ref={videoRef}
         className="absolute top-0 left-0 w-full h-full object-cover opacity-40 brightness-75 grayscale"

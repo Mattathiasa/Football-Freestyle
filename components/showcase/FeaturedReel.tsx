@@ -210,7 +210,7 @@ const FeaturedReel: React.FC<FeaturedReelProps> = ({ clips, onOpen }) => {
         ref={pinRef}
         className={
           enablePin
-            ? 'h-screen overflow-hidden flex flex-col justify-center relative pt-[var(--nav-height)]'
+            ? 'h-svh overflow-hidden flex flex-col justify-center relative pt-[var(--nav-height)]'
             : 'relative py-20 md:py-28 overflow-hidden'
         }
       >
