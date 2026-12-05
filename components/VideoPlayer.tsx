@@ -349,6 +349,26 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
         </svg>
       </button>
 
+      {/* What you are watching. The player showed the clip's title nowhere —
+          you had to open the info panel to find out — while a letterboxed clip
+          leaves plenty of room above it. Insets clear both corner buttons. */}
+      <div
+        aria-hidden="true"
+        className={`absolute top-5 md:top-9 left-16 right-16 md:left-28 md:right-28 z-[115] text-center transition-opacity duration-500 ${
+          showControls ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <h2 className="font-display font-black italic uppercase text-white text-sm md:text-xl leading-tight truncate">
+          {highlight.title}
+        </h2>
+        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#CCFF00] mt-1 truncate">
+          {highlight.category}
+          {highlight.date
+            ? ` · ${new Date(highlight.date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`
+            : ''}
+        </p>
+      </div>
+
       {/* Info panel */}
       {showInfo && showControls && (
         <div
