@@ -23,7 +23,11 @@ const PHOTO_URL =
   'https://res.cloudinary.com/dg1xa7q5c/image/upload/v1770104603/IMG_20260203_104103_lksr5s.png';
 
 const BEATS: Beat[] = [
-  { id: 'intro',     start: 0.00, end: 0.17 },
+  // Starts just before 0 so the intro is already at full opacity when the
+  // section is at rest. bOpacity returns 0 for prog <= start, so with start at
+  // exactly 0.00 the stage was blank until you nudged the scroll — which is
+  // what the Journey nav link landed you on.
+  { id: 'intro',     start: -0.04, end: 0.17 },
   { id: 'about',     start: 0.21, end: 0.40 },
   { id: 'counts',    start: 0.44, end: 0.61 },
   { id: 'breakdown', start: 0.65, end: 0.82 },
