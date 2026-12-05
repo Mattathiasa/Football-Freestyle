@@ -1,6 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { HIGHLIGHTS } from '../constants';
 
+/**
+ * How many thumbnails to warm before revealing the page.
+ *
+ * This used to be all 53 — 53 parallel image requests competing with the hero
+ * poster, the fonts and the first JS chunk for the same connection, to prefetch
+ * cards that are several screens below the fold and lazily loaded anyway. The
+ * archive grid renders 12 at a time, so 12 is the set that can actually be seen
+ * without scrolling the grid.
+ */
+const WARM_COUNT = 12;
+
+/** Upper bound on how long the overlay may hold the page back. */
+const MAX_HOLD_MS = 1500;
+
 interface LoadingScreenProps {
   visible: boolean;
   onLoadingComplete: () => void;
@@ -14,14 +28,15 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ visible, onLoadingComplet
   useEffect(() => {
     if (!visible) return;
 
-    const totalTasks = HIGHLIGHTS.length;
+    const warmSet = HIGHLIGHTS.slice(0, WARM_COUNT);
+    const totalTasks = warmSet.length;
     let completedTasks = 0;
     let cancelled = false;
 
     setCurrentTask('Loading clips…');
 
     const warmThumbnails = async () => {
-      const thumbnailPromises = HIGHLIGHTS.map(async (highlight) => {
+      const thumbnailPromises = warmSet.map(async (highlight) => {
         const thumbnailSrc = highlight.thumbnail || (highlight.videoUrl.includes('cloudinary.com')
           ? highlight.videoUrl.replace('/upload/', '/upload/w_400,h_488,c_fill,q_auto,f_auto,so_3.0/').replace('.mp4', '.jpg')
           : '');
@@ -49,21 +64,23 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ visible, onLoadingComplet
       if (!cancelled) {
         setProgress(100);
         setCurrentTask('Ready');
+        // Fade as soon as the warm set has settled rather than sitting out a
+        // fixed grace period: on a fast connection twelve thumbnails land well
+        // inside the old 1200ms floor.
+        onLoadingComplete();
       }
     };
 
-    warmThumbnails().catch(() => {});
+    warmThumbnails().catch(() => {
+      if (!cancelled) onLoadingComplete();
+    });
 
-    // Start the fade on a fixed grace period rather than gating it behind
-    // thumbnail warming, so the hero is revealed promptly even on a slow
-    // connection. The warming continues in the background either way.
-    const graceTimeout = setTimeout(onLoadingComplete, 1200);
-    const maxTimeout = setTimeout(onLoadingComplete, 8000);
+    // And never hold the page longer than this, however slow the network.
+    const maxHold = setTimeout(onLoadingComplete, MAX_HOLD_MS);
 
     return () => {
       cancelled = true;
-      clearTimeout(graceTimeout);
-      clearTimeout(maxTimeout);
+      clearTimeout(maxHold);
     };
   }, [visible, onLoadingComplete]);
 
