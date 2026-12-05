@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Highlight } from '../../types';
@@ -14,16 +14,33 @@ interface ArchiveGridProps {
   onOpen: (clip: Highlight) => void;
 }
 
-type SortBy = 'default' | 'date' | 'rating';
-
+/**
+ * Matches a clip against a free-text query.
+ *
+ * Replaces sort-by-date and sort-by-rating, which were controls over fields
+ * that 42 of the 53 clips do not carry — choosing either pushed most of the
+ * archive to the bottom and looked broken. Across 53 similarly-named clips,
+ * search is the control that actually finds something.
+ */
 const pillLabel = (name: string, count: number) =>
   `${name.replace(/\s+/g, '_')}_${count}`;
+
+const matchesQuery = (clip: Highlight, query: string): boolean => {
+  if (query === '') return true;
+  const haystack = [clip.title, clip.category, clip.skillType ?? '', clip.surface ?? '', ...clip.tags]
+    .join(' ')
+    .toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every(term => haystack.includes(term));
+};
 
 const ArchiveGrid: React.FC<ArchiveGridProps> = ({ clips, onOpen }) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState('All');
-  const [sortBy, setSortBy] = useState<SortBy>('default');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [previewsEnabled, setPreviewsEnabled] = useState(true);
   const [previewingId, setPreviewingId] = useState<string | null>(null);
@@ -36,32 +53,24 @@ const ArchiveGrid: React.FC<ArchiveGridProps> = ({ clips, onOpen }) => {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [clips]);
 
-  const filtered = filter === 'All' ? clips : clips.filter(c => c.category === filter);
+  // Keeps typing responsive: filtering 53 cards is cheap, but re-running the
+  // GSAP reveal on every keystroke is not.
+  const deferredQuery = useDeferredValue(query.trim());
 
-  const sorted = useMemo(() => {
-    if (sortBy === 'default') return filtered;
-    return [...filtered].sort((a, b) => {
-      if (sortBy === 'date') {
-        if (!a.date && !b.date) return 0;
-        if (!a.date) return 1;
-        if (!b.date) return -1;
-        const diff = new Date(b.date).getTime() - new Date(a.date).getTime();
-        return sortOrder === 'desc' ? diff : -diff;
-      }
-      if (!a.rating && !b.rating) return 0;
-      if (!a.rating) return 1;
-      if (!b.rating) return -1;
-      const diff = (b.rating ?? 0) - (a.rating ?? 0);
-      return sortOrder === 'desc' ? diff : -diff;
-    });
-  }, [filtered, sortBy, sortOrder]);
+  const matched = useMemo(
+    () =>
+      clips.filter(
+        c => (filter === 'All' || c.category === filter) && matchesQuery(c, deferredQuery),
+      ),
+    [clips, filter, deferredQuery],
+  );
 
-  const visible = sorted.slice(0, visibleCount);
-  const remaining = sorted.length - visible.length;
+  const visible = matched.slice(0, visibleCount);
+  const remaining = matched.length - visible.length;
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [filter, sortBy, sortOrder]);
+  }, [filter, deferredQuery]);
 
   // Staggered scroll-reveal for cards that haven't been revealed yet.
   // Initial hidden state is applied via GSAP (not CSS) so reduced-motion
@@ -97,21 +106,7 @@ const ArchiveGrid: React.FC<ArchiveGridProps> = ({ clips, onOpen }) => {
     }, grid);
 
     return () => ctx.revert();
-  }, [filter, sortBy, sortOrder, visibleCount, reducedMotion]);
-
-  const sortButton = (value: SortBy, label: string) => (
-    <button
-      key={value}
-      onClick={() => setSortBy(value)}
-      className={`px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest transition-all duration-500 border ${
-        sortBy === value
-          ? 'bg-[#CCFF00] border-[#CCFF00] text-black shadow-[0_0_15px_rgba(204,255,0,0.5)]'
-          : 'bg-white/5 border-white/10 text-white/60 hover:text-[#CCFF00]'
-      }`}
-    >
-      {label}
-    </button>
-  );
+  }, [filter, deferredQuery, visibleCount, reducedMotion]);
 
   return (
     <div className="py-20 md:py-32 px-6 relative overflow-hidden">
@@ -133,27 +128,38 @@ const ArchiveGrid: React.FC<ArchiveGridProps> = ({ clips, onOpen }) => {
             <div className="mt-4 flex items-center gap-2">
               <div className="w-6 md:w-8 h-[1px] bg-[#CCFF00]" />
               <span className="text-white/60 font-mono text-[10px] md:text-xs uppercase tracking-[0.3em]">
-                {clips.length}_Units_Logged{filter !== 'All' ? ` // Channel: ${filter}` : ''}
+                {matched.length}_Units_Logged{filter !== 'All' ? ` // Channel: ${filter}` : ''}
               </span>
             </div>
           </div>
 
           <div className="w-full lg:w-auto flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-white/60 font-mono text-[10px] uppercase tracking-[0.3em] mr-2">
-                Sort
-              </span>
-              {sortButton('default', 'Default')}
-              {sortButton('date', 'Date')}
-              {sortButton('rating', 'Rating')}
-              {sortBy !== 'default' && (
-                <button
-                  onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')}
-                  className="px-3 py-1.5 font-mono text-[9px] font-bold uppercase tracking-widest transition-all duration-500 border bg-white/5 border-white/10 text-white/50 hover:text-[#CCFF00] hover:border-[#CCFF00]/50"
-                >
-                  {sortOrder === 'desc' ? '↓ Desc' : '↑ Asc'}
-                </button>
-              )}
+              <div className="relative flex-1 min-w-[12rem]">
+                <label htmlFor="archive-search" className="sr-only">
+                  Search clips by title, category or tag
+                </label>
+                <input
+                  id="archive-search"
+                  type="text"
+                  inputMode="search"
+                  autoComplete="off"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Search clips"
+                  className="w-full bg-white/5 border border-white/10 px-3 py-1.5 pr-8 font-mono text-[11px] uppercase tracking-widest text-white placeholder:text-white/50 focus:border-[#CCFF00]/50 focus:outline-none"
+                />
+                {query !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-white/60 hover:text-[#CCFF00] transition-colors"
+                  >
+                    &times;
+                  </button>
+                )}
+              </div>
               <button
                 onClick={() => setPreviewsEnabled(!previewsEnabled)}
                 aria-pressed={previewsEnabled}
@@ -217,7 +223,10 @@ className={`px-3 py-1.5 font-mono text-[10px] lg:text-[11px] font-bold uppercase
               No_Signals_In_This_Channel
             </span>
             <button
-              onClick={() => setFilter('All')}
+              onClick={() => {
+                setFilter('All');
+                setQuery('');
+              }}
               className="px-6 py-3 bg-[#CCFF00] text-black font-mono text-[10px] font-bold uppercase tracking-widest hover:shadow-[0_0_15px_rgba(204,255,0,0.5)] transition-shadow"
             >
               Reset_Filters
@@ -234,7 +243,7 @@ className={`px-3 py-1.5 font-mono text-[10px] lg:text-[11px] font-bold uppercase
               Load_+{Math.min(PAGE_SIZE, remaining)}
             </button>
             <span className="font-mono text-[10px] text-white/50 uppercase tracking-[0.3em]">
-              {visible.length} / {sorted.length} Units
+              {visible.length} / {matched.length} Units
             </span>
           </div>
         )}
