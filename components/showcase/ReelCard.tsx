@@ -54,13 +54,6 @@ const ReelCard: React.FC<ReelCardProps> = ({ clip, index, isActive, isNear, play
         isActive ? 'scale-100 opacity-100' : 'scale-[0.88] opacity-40'
       }`}
     >
-      <span
-        aria-hidden="true"
-        className="absolute -top-8 md:-top-14 right-3 font-display font-black italic text-7xl md:text-9xl text-outline select-none pointer-events-none leading-none"
-      >
-        {String(index + 1).padStart(2, '0')}
-      </span>
-
       <button
         type="button"
         onClick={onOpen}
@@ -98,6 +91,15 @@ const ReelCard: React.FC<ReelCardProps> = ({ clip, index, isActive, isNear, play
         </div>
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
+
+        {/* Inside the card bounds: at -top-14 it overlapped the section heading
+            and was sliced off by the pinned stage's overflow-hidden. */}
+        <span
+          aria-hidden="true"
+          className="absolute top-1 right-4 md:top-2 md:right-6 font-display font-black italic text-6xl md:text-8xl text-outline select-none pointer-events-none leading-none"
+        >
+          {String(index + 1).padStart(2, '0')}
+        </span>
 
         <div className={`transition-opacity duration-500 ${isActive ? 'opacity-100' : 'opacity-0'}`}>
           <div className="corner-tl" />
