@@ -16,7 +16,7 @@ const Footer: React.FC = () => {
   ];
 
   return (
-    <footer id="footer" className="bg-obsidian py-32 px-6 relative border-t border-white/5 overflow-hidden">
+    <footer id="footer" className="bg-obsidian py-24 md:py-32 px-6 relative border-t border-white/5 overflow-hidden">
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="flex flex-col items-center text-center">
           <div 
@@ -41,13 +41,21 @@ const Footer: React.FC = () => {
             </div>
           </div>
           
+          <div className="flex items-center gap-4 mb-6">
+            <div className="w-8 h-[2px] bg-[#CCFF00]" />
+            <span className="text-[#CCFF00] font-mono tracking-[0.35em] text-[10px] md:text-xs font-bold uppercase">
+              Get in touch
+            </span>
+            <div className="w-8 h-[2px] bg-[#CCFF00]" />
+          </div>
+
           <h2 className="font-display text-5xl md:text-7xl font-black mb-4 uppercase tracking-tighter italic">{PLAYER_NAME}</h2>
           <p className="text-white/50 font-mono mb-20 tracking-[0.5em] uppercase text-xs">
             Playing in Addis Ababa
             {FACTS.firstYear ? `, documented since ${FACTS.firstYear}` : ''}
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-4xl mb-32">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-4xl mb-24 md:mb-32">
             {socialLinks.map((social) => (
               <a 
                 key={social.name}

@@ -6,7 +6,7 @@ import { useScrollLock } from './useScrollLock';
 const NAV_ITEMS = [
   { id: 'journey',    label: 'Journey',    sub: 'The Story'      },
   { id: 'highlights', label: 'Highlights', sub: 'Video Archive'  },
-  { id: 'connect',    label: 'Connect',    sub: 'Get In Touch'   },
+  { id: 'footer',     label: 'Connect',    sub: 'Get in touch'   },
 ];
 
 /** Reads the live --nav-height token rather than assuming a fixed bar height. */
@@ -120,9 +120,7 @@ const Navigation: React.FC = () => {
 
   const scrollTo = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     e.preventDefault();
-    // 'connect' maps to the footer section
-    const targetId = id === 'connect' ? 'footer' : id;
-    const el = document.getElementById(targetId);
+    const el = document.getElementById(id);
     if (el) {
       window.scrollTo({ top: Math.max(0, documentTop(el) - navOffset()), behavior: 'smooth' });
     }
