@@ -351,7 +351,20 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
 
       {/* Info panel */}
       {showInfo && showControls && (
-        <div id="video-info-panel" role="region" aria-label={`Details for ${highlight.title}`} className="absolute top-16 md:top-24 left-4 md:left-8 z-[120] bg-black/90 backdrop-blur-md border border-white/10 rounded-lg p-3 md:p-6 max-w-xs md:max-w-sm transition-all duration-300">
+        <div
+          id="video-info-panel"
+          role="region"
+          aria-label={`Details for ${highlight.title}`}
+          /* Phone: a sheet sitting on top of the controls strip, so it covers
+             neither the clip nor the buttons. Desktop: the top-left panel it
+             always was, where there is room beside the video. */
+          style={{ '--controls-h': `${controlsHeight}px` } as React.CSSProperties}
+          className="absolute z-[120] bg-black/95 backdrop-blur-md border border-white/10 p-4 md:p-6
+                     inset-x-3 bottom-[calc(var(--controls-h,0px)+0.75rem)] rounded-xl
+                     max-h-[45svh] overflow-y-auto
+                     md:inset-x-auto md:left-8 md:top-24 md:bottom-auto md:max-w-sm md:max-h-none md:overflow-visible md:rounded-lg
+                     transition-all duration-300"
+        >
           <h3 className="text-[#CCFF00] font-mono text-xs md:text-sm font-bold mb-2 md:mb-3">{highlight.title}</h3>
           <div className="space-y-1 md:space-y-2 text-[10px] md:text-xs text-white/70 font-mono">
             <div>Category: <span className="text-white">{highlight.category}</span></div>
