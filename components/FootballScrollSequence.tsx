@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { PLAYER_NAME, PLAYER_TAGLINE, HIGHLIGHTS } from '../constants';
 import { deriveArchiveFacts } from '../data/archiveFacts';
+import { usePrefersReducedMotion } from './showcase/useReducedMotion';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -340,6 +341,7 @@ const FootballScrollSequence: React.FC = () => {
   const startTs    = useRef<number | null>(null);
 
   const [dp, setDp] = useState(0); // display progress (throttled for React)
+  const reducedMotion = usePrefersReducedMotion();
 
   // Size the backing store from the canvas' own box. It is `absolute inset-0`
   // inside an svh-tall stage, so window.innerHeight (the *dynamic* viewport on
@@ -367,6 +369,23 @@ const FootballScrollSequence: React.FC = () => {
       travel > 0 ? clamp(-w.getBoundingClientRect().top / travel, 0, 1) : 0;
   }, []);
 
+  // Only animate while the stage is actually on screen. The loop used to run
+  // for the lifetime of the page, repainting full-viewport gradients at 60fps
+  // and re-rendering this tree every frame while the reader was down in the
+  // archive or the footer.
+  const [inView, setInView] = useState(true);
+
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: '10% 0px' },
+    );
+    io.observe(wrapper);
+    return () => io.disconnect();
+  }, []);
+
   useEffect(() => {
     handleResize();
     handleScroll();
@@ -375,8 +394,52 @@ const FootballScrollSequence: React.FC = () => {
     const ro = canvas ? new ResizeObserver(handleResize) : null;
     if (canvas && ro) ro.observe(canvas);
 
+    const draw = (elapsed: number) => {
+      const c = canvasRef.current;
+      if (!c || c.clientWidth === 0 || c.clientHeight === 0) return;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      // Derived from the backing store actually in place, so it tracks the
+      // capped ratio above rather than re-reading devicePixelRatio.
+      const scale = c.width / c.clientWidth;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      renderFrame(ctx, c.clientWidth, c.clientHeight, smoothProg.current, elapsed);
+    };
+
+    // Reduced motion: nothing animates on its own. The scene is redrawn only
+    // when the reader scrolls, against a frozen clock, so the ball does not
+    // spin and the rings do not travel.
+    if (reducedMotion) {
+      const onScroll = () => {
+        handleScroll();
+        smoothProg.current = rawProg.current;
+        setDp(Math.round(rawProg.current * 300) / 300);
+        draw(0);
+      };
+      onScroll();
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('scroll', onScroll, { passive: true });
+      return () => {
+        ro?.disconnect();
+        window.removeEventListener('resize', onScroll);
+        window.removeEventListener('scroll', onScroll);
+      };
+    }
+
     window.addEventListener('resize', handleScroll);
     window.addEventListener('scroll', handleScroll, { passive: true });
+
+    const stop = () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', handleScroll);
+      window.removeEventListener('scroll', handleScroll);
+    };
+
+    if (!inView) {
+      // Leave one correct frame on the canvas, then idle.
+      draw((lastTs.current - (startTs.current ?? lastTs.current)) / 1000);
+      return stop;
+    }
 
     const tick = (ts: number) => {
       if (!startTs.current) startTs.current = ts;
@@ -388,28 +451,16 @@ const FootballScrollSequence: React.FC = () => {
       const q = Math.round(smoothProg.current * 300) / 300;
       setDp(prev => Math.abs(prev - q) > 0.002 ? q : prev);
 
-      const c = canvasRef.current;
-      if (c && c.clientWidth > 0 && c.clientHeight > 0) {
-        const ctx = c.getContext('2d');
-        if (ctx) {
-          // Derived from the backing store actually in place, so it tracks the
-          // capped ratio above rather than re-reading devicePixelRatio.
-          const scale = c.width / c.clientWidth;
-          ctx.setTransform(scale, 0, 0, scale, 0, 0);
-          renderFrame(ctx, c.clientWidth, c.clientHeight, smoothProg.current, elapsed);
-        }
-      }
+      draw(elapsed);
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafRef.current);
-      ro?.disconnect();
-      window.removeEventListener('resize', handleScroll);
-      window.removeEventListener('scroll', handleScroll);
+      stop();
     };
-  }, [handleResize, handleScroll]);
+  }, [handleResize, handleScroll, inView, reducedMotion]);
 
   const goToHighlights = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
