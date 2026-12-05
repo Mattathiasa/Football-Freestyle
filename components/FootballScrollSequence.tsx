@@ -12,7 +12,11 @@ interface Beat    { id: string; start: number; end: number; }
 const ACCENT     = 'rgba(204,255,0,1)';
 const ACCENT_RGB = '204, 255, 0';
 const BG         = '#050505';
-const SCROLL_VH  = 700;
+// Total section height. The sticky stage is one viewport of that, so the scroll
+// *travel* is SCROLL_VH - 100 — five beats across ~44vh each. At 700 this was
+// seven screens of animation between the hero and the first clip, which is a
+// long way to scroll on a site whose point is the clips.
+const SCROLL_VH  = 320;
 
 const PHOTO_URL =
   'https://res.cloudinary.com/dg1xa7q5c/image/upload/v1770104603/IMG_20260203_104103_lksr5s.png';
