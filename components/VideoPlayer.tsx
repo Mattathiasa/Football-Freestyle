@@ -28,6 +28,11 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
   // 3s timeout. A ref keeps the handle without feeding the render loop.
   const hideTimerRef = useRef<number | null>(null);
   const isPlayingRef = useRef(false);
+  const controlsRef = useRef<HTMLDivElement>(null);
+
+  // Measured, not assumed: the strip is two rows on a phone and one on a
+  // desktop, and the speed buttons wrap at some widths.
+  const [controlsHeight, setControlsHeight] = useState(0);
 
   // Play/Pause toggle
   const togglePlayPause = useCallback(() => {
@@ -79,6 +84,15 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
   }, [isPlaying, armHideTimer, clearHideTimer]);
 
   useEffect(() => clearHideTimer, [clearHideTimer]);
+
+  useEffect(() => {
+    const el = controlsRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setControlsHeight(el.offsetHeight));
+    ro.observe(el);
+    setControlsHeight(el.offsetHeight);
+    return () => ro.disconnect();
+  }, []);
 
   // Flag the open player on the root element and let CSS hide the nav. Writing
   // nav.style.display directly meant guessing what to restore on unmount — it
@@ -376,9 +390,12 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
         </div>
       )}
 
-      {/* Video container */}
-      <div 
-        className="relative w-full h-full flex items-center justify-center cursor-pointer"
+      {/* Video container. The strip's height is reserved as padding while the
+          controls are up, so object-contain letterboxes the clip above them —
+          they used to sit on top of the bottom ~150px of a portrait video. */}
+      <div
+        className="relative w-full h-full flex items-center justify-center cursor-pointer transition-[padding] duration-500"
+        style={{ paddingBottom: showControls ? controlsHeight : 0 }}
         onClick={handleVideoContainerClick}
         onMouseMove={showControlsTemporarily}
       >
@@ -402,6 +419,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
 
       {/* Controls */}
       <div
+        ref={controlsRef}
         inert={!showControls || !isReady}
         className={`video-controls absolute bottom-0 left-0 w-full bg-gradient-to-t from-black via-black/80 to-transparent p-3 md:p-6 lg:p-8 z-[110] transition-all duration-500 ${
           showControls ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'
@@ -431,16 +449,17 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
           />
         </div>
 
-        {/* Mobile Layout */}
+        {/* Mobile layout: two rows, not three. The volume slider is gone —
+            16px wide, and phones have hardware volume keys — leaving mute,
+            loop and fullscreen in the row that already had spare width. */}
         <div className="block md:hidden">
-          {/* Mobile: Top Row - Play/Pause and Time */}
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-3">
-              <button 
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
                 onClick={togglePlayPause}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
                 aria-pressed={isPlaying}
-                className="w-10 h-10 bg-white/10 hover:bg-[#CCFF00] hover:text-black rounded-full flex items-center justify-center transition-all duration-300"
+                className="shrink-0 w-10 h-10 bg-white/10 hover:bg-[#CCFF00] hover:text-black rounded-full flex items-center justify-center transition-all duration-300"
               >
                 {isPlaying ? (
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -452,42 +471,75 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
                   </svg>
                 )}
               </button>
-              
-              <div className="text-white font-mono text-xs">
+
+              <div className="text-white font-mono text-xs tabular-nums">
                 {formatTime(currentTime)} / {formatTime(duration)}
               </div>
             </div>
 
-            <button 
-              onClick={toggleFullscreen}
-              aria-label="Toggle fullscreen"
-              aria-pressed={isFullscreen}
-              className="w-8 h-8 bg-white/10 hover:bg-[#CCFF00] hover:text-black rounded flex items-center justify-center transition-all duration-300"
-            >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M3 4a1 1 0 011-1h4a1 1 0 010 2H6.414l2.293 2.293a1 1 0 11-1.414 1.414L5 6.414V8a1 1 0 01-2 0V4zm9 1a1 1 0 010-2h4a1 1 0 011 1v4a1 1 0 01-2 0V6.414l-2.293 2.293a1 1 0 11-1.414-1.414L13.586 5H12zm-9 7a1 1 0 012 0v1.586l2.293-2.293a1 1 0 111.414 1.414L6.414 15H8a1 1 0 010 2H4a1 1 0 01-1-1v-4zm13-1a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 010-2h1.586l-2.293-2.293a1 1 0 111.414-1.414L15 13.586V12a1 1 0 011-1z" clipRule="evenodd" />
-              </svg>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={() => setIsMuted(!isMuted)}
+                aria-label="Mute"
+                aria-pressed={isMuted}
+                className={`w-9 h-9 rounded flex items-center justify-center transition-all duration-300 ${
+                  isMuted ? 'bg-[#CCFF00] text-black' : 'bg-white/10 hover:bg-white/20'
+                }`}
+              >
+                {isMuted ? (
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.793L4.828 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.828l3.555-3.793A1 1 0 019.383 3.076zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                ) : (
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.793L4.828 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.828l3.555-3.793A1 1 0 019.383 3.076z" clipRule="evenodd" />
+                  </svg>
+                )}
+              </button>
+
+              <button
+                onClick={() => setIsLooping(!isLooping)}
+                aria-label="Toggle loop"
+                aria-pressed={isLooping}
+                className={`w-9 h-9 rounded flex items-center justify-center transition-all duration-300 ${
+                  isLooping ? 'bg-[#CCFF00] text-black' : 'bg-white/10 hover:bg-white/20'
+                }`}
+              >
+                <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clipRule="evenodd" />
+                </svg>
+              </button>
+
+              <button
+                onClick={toggleFullscreen}
+                aria-label="Toggle fullscreen"
+                aria-pressed={isFullscreen}
+                className="w-9 h-9 bg-white/10 hover:bg-[#CCFF00] hover:text-black rounded flex items-center justify-center transition-all duration-300"
+              >
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M3 4a1 1 0 011-1h4a1 1 0 010 2H6.414l2.293 2.293a1 1 0 11-1.414 1.414L5 6.414V8a1 1 0 01-2 0V4zm9 1a1 1 0 010-2h4a1 1 0 011 1v4a1 1 0 01-2 0V6.414l-2.293 2.293a1 1 0 11-1.414-1.414L13.586 5H12zm-9 7a1 1 0 012 0v1.586l2.293-2.293a1 1 0 111.414 1.414L6.414 15H8a1 1 0 010 2H4a1 1 0 01-1-1v-4zm13-1a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 010-2h1.586l-2.293-2.293a1 1 0 111.414-1.414L15 13.586V12a1 1 0 011-1z" clipRule="evenodd" />
+                </svg>
+              </button>
+            </div>
           </div>
 
-          {/* Mobile: Second Row - Frame Controls and Speed */}
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex gap-1">
-              <button 
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex gap-1 shrink-0">
+              <button
                 onClick={() => stepFrame('backward')}
                 aria-label="Step backward one frame"
-                className="w-8 h-8 bg-white/10 hover:bg-[#CCFF00] hover:text-black rounded flex items-center justify-center transition-all duration-300"
+                className="w-9 h-9 bg-white/10 hover:bg-[#CCFF00] hover:text-black rounded flex items-center justify-center transition-all duration-300"
               >
-                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
                 </svg>
               </button>
-              <button 
+              <button
                 onClick={() => stepFrame('forward')}
                 aria-label="Step forward one frame"
-                className="w-8 h-8 bg-white/10 hover:bg-[#CCFF00] hover:text-black rounded flex items-center justify-center transition-all duration-300"
+                className="w-9 h-9 bg-white/10 hover:bg-[#CCFF00] hover:text-black rounded flex items-center justify-center transition-all duration-300"
               >
-                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
                 </svg>
               </button>
@@ -499,9 +551,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
                   key={speed}
                   onClick={() => setPlaybackRate(speed)}
                   aria-pressed={playbackRate === speed}
-                  className={`px-2 py-1 text-[10px] font-mono rounded transition-all duration-300 ${
-                    playbackRate === speed 
-                      ? 'bg-[#CCFF00] text-black' 
+                  className={`px-2 py-1.5 text-[10px] font-mono rounded transition-all duration-300 ${
+                    playbackRate === speed
+                      ? 'bg-[#CCFF00] text-black'
                       : 'bg-white/10 text-white/70 hover:bg-white/20'
                   }`}
                 >
@@ -509,55 +561,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Mobile: Third Row - Volume and Loop */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <button 
-                onClick={() => setIsMuted(!isMuted)}
-                aria-label="Mute"
-                aria-pressed={isMuted || volume === 0}
-                className="w-8 h-8 bg-white/10 hover:bg-[#CCFF00] hover:text-black rounded flex items-center justify-center transition-all duration-300"
-              >
-                {isMuted || volume === 0 ? (
-                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.793L4.828 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.828l3.555-3.793A1 1 0 019.383 3.076zM12.293 7.293a1 1 0 011.414 0L15 8.586l1.293-1.293a1 1 0 111.414 1.414L16.414 10l1.293 1.293a1 1 0 01-1.414 1.414L15 11.414l-1.293 1.293a1 1 0 01-1.414-1.414L13.586 10l-1.293-1.293a1 1 0 010-1.414z" clipRule="evenodd" />
-                  </svg>
-                ) : (
-                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.793L4.828 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.828l3.555-3.793A1 1 0 019.383 3.076z" clipRule="evenodd" />
-                  </svg>
-                )}
-              </button>
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.1"
-                value={isMuted ? 0 : volume}
-                aria-label="Volume"
-                onChange={(e) => {
-                  const newVolume = parseFloat(e.target.value);
-                  setVolume(newVolume);
-                  if (newVolume > 0) setIsMuted(false);
-                }}
-                className="w-16 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer slider"
-              />
-            </div>
-
-            <button 
-              onClick={() => setIsLooping(!isLooping)}
-              aria-label="Toggle loop"
-              aria-pressed={isLooping}
-              className={`w-8 h-8 rounded flex items-center justify-center transition-all duration-300 ${
-                isLooping ? 'bg-[#CCFF00] text-black' : 'bg-white/10 hover:bg-white/20'
-              }`}
-            >
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clipRule="evenodd" />
-              </svg>
-            </button>
           </div>
         </div>
 
