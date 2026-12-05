@@ -39,6 +39,10 @@
         --gold: #D4AF37;
         --obsidian: #050505;
       }
+      /* Hash and keyboard navigation land below the fixed nav, not under it. */
+      html {
+        scroll-padding-top: var(--nav-height);
+      }
       body {
         font-family: 'Inter', sans-serif;
         background-color: var(--obsidian);

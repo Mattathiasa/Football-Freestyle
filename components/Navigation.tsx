@@ -9,6 +9,24 @@ const NAV_ITEMS = [
   { id: 'connect',    label: 'Connect',    sub: 'Get In Touch'   },
 ];
 
+/** Reads the live --nav-height token rather than assuming a fixed bar height. */
+const navOffset = (): number => {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--nav-height');
+  const parsed = Number.parseFloat(raw);
+  return Number.isFinite(parsed) ? parsed : 72;
+};
+
+/**
+ * Absolute document offset of an element.
+ *
+ * offsetTop is relative to the nearest positioned ancestor and ignores
+ * transforms, so it reported the wrong place for #highlights — GSAP pins it and
+ * translates its track. A viewport rect plus the current scroll is correct
+ * regardless of nesting or transforms.
+ */
+const documentTop = (el: HTMLElement): number =>
+  el.getBoundingClientRect().top + window.scrollY;
+
 const Navigation: React.FC = () => {
   const [isScrolled,       setIsScrolled]       = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -18,21 +36,36 @@ const Navigation: React.FC = () => {
   const hamburgerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onScroll = () => {
+    let frame = 0;
+
+    const measure = () => {
+      frame = 0;
       setIsScrolled(window.scrollY > 50);
 
-      const scrollPos = window.scrollY + 100;
-      for (const item of NAV_ITEMS) {
+      // Whatever sits just under the bottom edge of the nav is what the reader
+      // is actually looking at.
+      const probe = navOffset() + 24;
+      const current = NAV_ITEMS.find(item => {
         const el = document.getElementById(item.id);
-        if (el && scrollPos >= el.offsetTop && scrollPos < el.offsetTop + el.offsetHeight) {
-          setActiveSection(item.id);
-          return;
-        }
-      }
+        if (!el) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.top <= probe && rect.bottom > probe;
+      });
+      setActiveSection(current?.id ?? '');
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll);
-    return () => window.removeEventListener('scroll', onScroll);
+
+    const onScroll = () => {
+      if (frame === 0) frame = requestAnimationFrame(measure);
+    };
+
+    measure();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      if (frame !== 0) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
 
   useScrollLock(isMobileMenuOpen);
@@ -90,7 +123,9 @@ const Navigation: React.FC = () => {
     // 'connect' maps to the footer section
     const targetId = id === 'connect' ? 'footer' : id;
     const el = document.getElementById(targetId);
-    if (el) window.scrollTo({ top: el.offsetTop - 80, behavior: 'smooth' });
+    if (el) {
+      window.scrollTo({ top: Math.max(0, documentTop(el) - navOffset()), behavior: 'smooth' });
+    }
     setIsMobileMenuOpen(false);
   };
 
