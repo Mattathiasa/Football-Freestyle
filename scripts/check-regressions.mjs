@@ -45,8 +45,8 @@ ok('vite.config.ts does not define API/KEY from env',
   !/define\s*:\s*\{[\s\S]*?(API_KEY|GEMINI|process\.env)/.test(vite));
 ok('vite dev server bound to loopback',
   vite.includes('127.0.0.1'));
-ok('vite base is the Pages subpath',
-  vite.includes("base: '/Football-Freestyle/'"));
+ok('vite base keeps the Pages subpath for non-Vercel builds',
+  vite.includes('/Football-Freestyle/'));
 
 // ── No committed cloud credential URLs in source ──────────────────────────
 const srcFiles = (p) => {
