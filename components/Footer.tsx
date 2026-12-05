@@ -1,5 +1,8 @@
 import React from 'react';
-import { PLAYER_NAME } from '../constants';
+import { PLAYER_NAME, HIGHLIGHTS } from '../constants';
+import { deriveArchiveFacts } from '../data/archiveFacts';
+
+const FACTS = deriveArchiveFacts(HIGHLIGHTS);
 
 const Footer: React.FC = () => {
   const scrollToTop = () => {
@@ -39,7 +42,10 @@ const Footer: React.FC = () => {
           </div>
           
           <h2 className="font-display text-5xl md:text-7xl font-black mb-4 uppercase tracking-tighter italic">{PLAYER_NAME}</h2>
-          <p className="text-white/50 font-mono mb-20 tracking-[0.5em] uppercase text-xs">Playing in Addis Ababa, documented since 2020</p>
+          <p className="text-white/50 font-mono mb-20 tracking-[0.5em] uppercase text-xs">
+            Playing in Addis Ababa
+            {FACTS.firstYear ? `, documented since ${FACTS.firstYear}` : ''}
+          </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-4xl mb-32">
             {socialLinks.map((social) => (

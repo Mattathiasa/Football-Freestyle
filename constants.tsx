@@ -4,13 +4,6 @@ export const PLAYER_NAME = "Mattathias Abraham";
 export const PLAYER_TITLE = "Football Creator & Skill Enthusiast";
 export const PLAYER_TAGLINE = "Built on faith. Driven by football.";
 
-export const MILESTONES = {
-  hoursTrained: "2,400+",
-  skillsMastered: "42",
-  clipsShared: "50+",
-  passionLevel: "100%"
-};
-
 /**
  * HIGHLIGHTS ARCHIVE
  * Using Cloudinary for optimized video streaming

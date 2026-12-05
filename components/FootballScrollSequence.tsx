@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { PLAYER_NAME, PLAYER_TAGLINE, MILESTONES } from '../constants';
+import { PLAYER_NAME, PLAYER_TAGLINE, HIGHLIGHTS } from '../constants';
+import { deriveArchiveFacts } from '../data/archiveFacts';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -17,37 +18,29 @@ const PHOTO_URL =
   'https://res.cloudinary.com/dg1xa7q5c/image/upload/v1770104603/IMG_20260203_104103_lksr5s.png';
 
 const BEATS: Beat[] = [
-  { id: 'intro',       start: 0.00, end: 0.16 },
-  { id: 'about',       start: 0.20, end: 0.35 },
-  { id: 'skills',      start: 0.40, end: 0.54 },
-  { id: 'performance', start: 0.58, end: 0.72 },
-  { id: 'analytics',   start: 0.76, end: 0.89 },
-  { id: 'cta',         start: 0.93, end: 1.00 },
+  { id: 'intro',     start: 0.00, end: 0.17 },
+  { id: 'about',     start: 0.21, end: 0.40 },
+  { id: 'counts',    start: 0.44, end: 0.61 },
+  { id: 'breakdown', start: 0.65, end: 0.82 },
+  { id: 'cta',       start: 0.86, end: 1.00 },
 ];
 
-const SKILLS = [
-  { label: 'Ball Control', value: 96 },
-  { label: 'Technique',    value: 92 },
-  { label: 'Vision',       value: 88 },
-  { label: 'Movement',     value: 85 },
-  { label: 'Creativity',   value: 94 },
-];
+/**
+ * Every figure below is counted from the archive by deriveArchiveFacts.
+ *
+ * What used to be here: five skill scores out of 100 (Ball Control 96,
+ * Technique 92, Vision 88, Movement 85, Creativity 94), six per-year ratings
+ * climbing 81 -> 100, and four milestone tiles claiming 2,400+ hours trained,
+ * 42 skills mastered and 100% passion. None of it was measured and none of it
+ * updated when a clip was added.
+ */
+const FACTS = deriveArchiveFacts(HIGHLIGHTS);
 
-// Derived from performanceData (overallScore per year)
-const YEAR_DATA = [
-  { year: '2020', label: 'Foundation',  score: 81  },
-  { year: '2021', label: 'Development', score: 89  },
-  { year: '2022', label: 'Refinement',  score: 94  },
-  { year: '2023', label: 'Peak Form',   score: 98  },
-  { year: '2024', label: 'Mastery',     score: 100 },
-  { year: '2025', label: 'Expanding',   score: 95  },
-];
-
-const PERF_STATS = [
-  { value: MILESTONES.hoursTrained,  label: 'Hours',    sub: 'Trained'    },
-  { value: MILESTONES.skillsMastered, label: 'Skills',   sub: 'Mastered'   },
-  { value: MILESTONES.clipsShared,   label: 'Videos',   sub: 'Documented' },
-  { value: MILESTONES.passionLevel,  label: 'Passion',  sub: 'Level'      },
+const COUNT_TILES: { value: string; label: string; sub: string }[] = [
+  { value: String(FACTS.totalClips),   label: 'Clips',      sub: 'In the archive' },
+  { value: String(FACTS.categoryCount), label: 'Kinds',     sub: 'Of session'     },
+  { value: FACTS.firstYear ?? '—',     label: 'First',      sub: 'Clip dated'     },
+  { value: FACTS.latestYear ?? '—',    label: 'Latest',     sub: 'Clip dated'     },
 ];
 
 // Pentagon face centres of truncated icosahedron on unit sphere
@@ -119,19 +112,22 @@ function renderFrame(
 ) {
   ctx.clearRect(0, 0, vw, vh);
 
-  // Ball horizontal shift for side-panel beats (desktop only)
+  // Ball steps aside for whichever side panel is on screen (desktop only).
+  // Windows are the BEATS ranges above: about 0.21-0.40 puts a panel on the
+  // left, breakdown 0.65-0.82 puts one on the right.
   let shiftX = 0;
   if (vw >= 768) {
-    const aboutIn  = smooth(0.20, 0.26, progress) * (1 - smooth(0.32, 0.35, progress));
-    const skillsIn = smooth(0.40, 0.46, progress) * (1 - smooth(0.51, 0.54, progress));
-    shiftX = aboutIn * (vw * 0.14) - skillsIn * (vw * 0.14);
+    const aboutIn     = smooth(0.21, 0.27, progress) * (1 - smooth(0.37, 0.40, progress));
+    const breakdownIn = smooth(0.65, 0.71, progress) * (1 - smooth(0.79, 0.82, progress));
+    shiftX = aboutIn * (vw * 0.14) - breakdownIn * (vw * 0.14);
   }
 
-  // Ball shift up for analytics beat
+  // The counts beat (0.44-0.61) fills the middle with tiles, so the ball lifts
+  // clear of them rather than sitting behind the numbers.
   let shiftY = 0;
   if (vw >= 768) {
-    const analyticsIn = smooth(0.76, 0.82, progress) * (1 - smooth(0.86, 0.89, progress));
-    shiftY = -analyticsIn * vh * 0.10;
+    const countsIn = smooth(0.44, 0.50, progress) * (1 - smooth(0.58, 0.61, progress));
+    shiftY = -countsIn * vh * 0.12;
   }
 
   const cx = vw / 2 + shiftX;
@@ -140,9 +136,10 @@ function renderFrame(
 
   // Phase windows (map to canvas phases)
   const ballFade    = clamp(progress / 0.06, 0, 1);
-  const assemblePct = clamp(progress / 0.33, 0, 1);
-  const rotatePct   = clamp((progress - 0.28) / 0.32, 0, 1);
-  const dataPct     = clamp((progress - 0.56) / 0.38, 0, 1);
+  const assemblePct = clamp(progress / 0.30, 0, 1);
+  const rotatePct   = clamp((progress - 0.26) / 0.30, 0, 1);
+  // Rings and HUD come up with the counts beat.
+  const dataPct     = clamp((progress - 0.44) / 0.40, 0, 1);
   const rotAngle    = elapsed * 0.26 + rotatePct * Math.PI * 1.6;
 
   // ── Ambient glow ──────────────────────────────────────────────────────────
@@ -416,8 +413,11 @@ const FootballScrollSequence: React.FC = () => {
     return { opacity: bOpacity(dp, b), y: bY(dp, b) };
   };
 
-  const skillBeat = BEATS.find(b => b.id === 'skills')!;
-  const skillsVisible = bOpacity(dp, skillBeat) > 0.4;
+  const breakdownBeat = BEATS.find(b => b.id === 'breakdown')!;
+  const breakdownVisible = bOpacity(dp, breakdownBeat) > 0.4;
+  // Bars read against the largest category, not the whole archive: as a share
+  // of 53 the single-clip categories were a 2% sliver no one could see.
+  const peakCategory = FACTS.categories[0]?.count ?? 1;
 
   return (
     <section
@@ -486,7 +486,11 @@ const FootballScrollSequence: React.FC = () => {
                 Solo football — touch, control, creativity and precision. No shortcuts. Just the ball and the work.
               </p>
               <div className="flex gap-3 flex-wrap">
-                {[['Origin', 'Addis Ababa'], ['Est.', '2020'], ['Videos', '50+']].map(([k, v]) => (
+                {([
+                  ['Origin', 'Addis Ababa'],
+                  ['Since', FACTS.firstYear ?? '—'],
+                  ['Clips', String(FACTS.totalClips)],
+                ] as const).map(([k, v]) => (
                   <div key={k} className="glass border-white/5 px-3 py-2">
                     <div className="font-mono text-[10px] text-white/50 uppercase tracking-widest">{k}</div>
                     <div className="font-display font-black italic tracking-tight" style={{ fontSize: '1rem', color: ACCENT }}>{v}</div>
@@ -512,7 +516,11 @@ const FootballScrollSequence: React.FC = () => {
                 [ {PLAYER_TAGLINE} ]
               </p>
               <div className="flex gap-2 mt-3">
-                {[['Addis Ababa'], ['Est. 2020'], ['50+ Videos']].map(([v]) => (
+                {[
+                  'Addis Ababa',
+                  `Since ${FACTS.firstYear ?? '—'}`,
+                  `${FACTS.totalClips} clips`,
+                ].map(v => (
                   <div key={v} className="glass px-2 py-1 border-white/5">
                     <span className="font-mono text-[9px]" style={{ color: ACCENT }}>{v}</span>
                   </div>
@@ -522,35 +530,75 @@ const FootballScrollSequence: React.FC = () => {
           </>
         ); })()}
 
-        {/* ── Beat 3: SKILL MATRIX ───────────────────────────────────────────── */}
-        {(() => { const { opacity, y } = vis('skills'); return opacity > 0.01 && (
-          <>
-            {/* Desktop: right panel */}
-            <div
-              className="absolute top-1/2 right-[5%] -translate-y-1/2 hidden md:flex flex-col pointer-events-none"
-              style={{ opacity, transform: `translateY(calc(-50% + ${y}px))`, minWidth: '26vw', maxWidth: '30vw' }}
+        {/* ── Beat 3: BY THE NUMBERS ─────────────────────────────────────────── */}
+        {(() => { const { opacity, y } = vis('counts'); return opacity > 0.01 && (
+          <div
+            className="absolute inset-0 pointer-events-none flex flex-col justify-end items-center px-6 pt-[calc(var(--nav-height)+1rem)] pb-[11svh]"
+            style={{ opacity, transform: `translateY(${y}px)` }}
+          >
+            {eyebrow(3, 'By The Numbers', 'center')}
+            <h2
+              className="font-display font-black uppercase italic leading-none tracking-tighter mb-6 text-center"
+              style={{ fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'rgba(255,255,255,0.92)' }}
             >
-              {eyebrow(3, 'Skill Matrix', 'right')}
+              BY THE <span style={{ color: 'rgba(255,255,255,0.40)' }}>NUMBERS</span>
+            </h2>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8 w-full max-w-4xl">
+              {COUNT_TILES.map((tile, i) => (
+                <div
+                  key={tile.label}
+                  className="glass p-4 md:p-5 border-white/5 flex flex-col items-center text-center"
+                  style={{
+                    opacity: opacity > 0.3 ? 1 : 0,
+                    transform: `translateY(${opacity > 0.3 ? 0 : 20}px)`,
+                    transition: `opacity 0.5s ease ${i * 0.1}s, transform 0.5s ease ${i * 0.1}s`,
+                  }}
+                >
+                  <div
+                    className="font-display font-black italic tracking-tighter leading-none mb-1"
+                    style={{ fontSize: 'clamp(1.75rem, 3.6vw, 2.75rem)', color: ACCENT }}
+                  >
+                    {tile.value}
+                  </div>
+                  <div className="h-px w-8 my-2" style={{ background: `rgba(${ACCENT_RGB},0.3)` }} />
+                  <div className="font-mono text-white/60 text-[10px] uppercase tracking-widest">{tile.label}</div>
+                  <div className="font-mono text-white/50 text-[10px] uppercase tracking-widest mt-0.5">{tile.sub}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ); })()}
+
+        {/* ── Beat 4: WHAT IS INSIDE ─────────────────────────────────────────── */}
+        {(() => { const { opacity, y } = vis('breakdown'); return opacity > 0.01 && (
+          <>
+            {/* Desktop: right panel, ball steps left to make room */}
+            <div
+              className="absolute top-1/2 right-[7%] -translate-y-1/2 hidden md:flex flex-col pointer-events-none"
+              style={{ opacity, transform: `translateY(calc(-50% + ${y}px))`, width: 'min(30vw, 400px)' }}
+            >
+              {eyebrow(4, 'Archive Breakdown', 'right')}
               <h2
-                className="font-display font-black uppercase italic leading-none tracking-tighter mb-8 text-right"
-                style={{ fontSize: 'clamp(2rem, 3.5vw, 3.2rem)', color: 'rgba(255,255,255,0.92)' }}
+                className="font-display font-black uppercase italic leading-none tracking-tighter mb-7 text-right"
+                style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.75rem)', color: 'rgba(255,255,255,0.92)' }}
               >
-                SKILL<br /><span style={{ color: 'rgba(255,255,255,0.40)' }}>MATRIX</span>
+                WHAT&apos;S<br /><span style={{ color: 'rgba(255,255,255,0.40)' }}>INSIDE</span>
               </h2>
-              <div className="flex flex-col gap-5">
-                {SKILLS.map((sk, i) => (
-                  <div key={sk.label}>
-                    <div className="flex justify-between items-baseline mb-1.5">
-                      <span className="font-mono text-[10px] text-white/60 uppercase tracking-widest">{sk.label}</span>
-                      <span className="font-display font-black italic text-lg" style={{ color: ACCENT }}>{sk.value}</span>
+              <div className="flex flex-col gap-2.5">
+                {FACTS.categories.map((cat, i) => (
+                  <div key={cat.name}>
+                    <div className="flex justify-between items-baseline mb-1">
+                      <span className="font-mono text-[10px] text-white/60 uppercase tracking-widest">{cat.name}</span>
+                      <span className="font-display font-black italic text-base" style={{ color: ACCENT }}>{cat.count}</span>
                     </div>
                     <div className="h-[3px] bg-white/8 overflow-hidden">
                       <div
                         className="h-full"
                         style={{
                           background: `rgb(${ACCENT_RGB})`,
-                          width: skillsVisible ? `${sk.value}%` : '0%',
-                          transition: `width 0.9s cubic-bezier(0.16,1,0.3,1) ${i * 0.12}s`,
+                          width: breakdownVisible ? `${(cat.count / peakCategory) * 100}%` : '0%',
+                          transition: `width 0.9s cubic-bezier(0.16,1,0.3,1) ${i * 0.08}s`,
                           opacity: 0.85,
                         }}
                       />
@@ -562,15 +610,15 @@ const FootballScrollSequence: React.FC = () => {
 
             {/* Mobile: bottom panel */}
             <div
-              className="absolute bottom-[6%] left-4 right-4 flex flex-col md:hidden pointer-events-none"
+              className="absolute bottom-[7%] left-4 right-4 flex flex-col md:hidden pointer-events-none"
               style={{ opacity, transform: `translateY(${y}px)` }}
             >
-              {eyebrow(3, 'Skill Matrix')}
-              <div className="grid grid-cols-2 gap-3">
-                {SKILLS.map((sk) => (
-                  <div key={sk.label} className="glass px-3 py-2 border-white/5">
-                    <div className="font-mono text-[10px] text-white/60 uppercase tracking-widest mb-1">{sk.label}</div>
-                    <div className="font-display font-black italic text-xl" style={{ color: ACCENT }}>{sk.value}</div>
+              {eyebrow(4, 'Archive Breakdown')}
+              <div className="grid grid-cols-2 gap-2">
+                {FACTS.categories.map(cat => (
+                  <div key={cat.name} className="glass px-3 py-2 border-white/5 flex items-baseline justify-between gap-2">
+                    <span className="font-mono text-[10px] text-white/60 uppercase tracking-widest truncate">{cat.name}</span>
+                    <span className="font-display font-black italic text-base shrink-0" style={{ color: ACCENT }}>{cat.count}</span>
                   </div>
                 ))}
               </div>
@@ -578,101 +626,7 @@ const FootballScrollSequence: React.FC = () => {
           </>
         ); })()}
 
-        {/* ── Beat 4: PERFORMANCE PARAMETERS ────────────────────────────────── */}
-        {(() => { const { opacity, y } = vis('performance'); return opacity > 0.01 && (
-          <div
-            className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center"
-            style={{ opacity, transform: `translateY(${y}px)` }}
-          >
-            {eyebrow(4, 'Performance Parameters', 'center')}
-            <h2
-              className="font-display font-black uppercase italic leading-none tracking-tighter mb-12 text-center"
-              style={{ fontSize: 'clamp(2rem, 5vw, 4rem)', color: 'rgba(255,255,255,0.92)' }}
-            >
-              PERFORMANCE<br /><span style={{ color: 'rgba(255,255,255,0.40)' }}>PARAMETERS</span>
-            </h2>
-
-            {/* Flanking stat grid — 2×2 around the ball on desktop, simple grid on mobile */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-16 w-full max-w-4xl px-6">
-              {PERF_STATS.map((s, i) => (
-                <div
-                  key={i}
-                  className="glass p-5 md:p-6 border-white/5 flex flex-col items-center text-center group hover:border-[#CCFF00]/30 transition-colors"
-                  style={{
-                    opacity: opacity > 0.3 ? 1 : 0,
-                    transform: `translateY(${opacity > 0.3 ? 0 : 20}px)`,
-                    transition: `opacity 0.5s ease ${i * 0.1}s, transform 0.5s ease ${i * 0.1}s`,
-                  }}
-                >
-                  <div
-                    className="font-display font-black italic tracking-tighter leading-none mb-1"
-                    style={{ fontSize: 'clamp(2rem, 4.5vw, 3.5rem)', color: ACCENT }}
-                  >
-                    {s.value}
-                  </div>
-                  <div className="h-px w-8 my-2" style={{ background: `rgba(${ACCENT_RGB},0.3)` }} />
-                  <div className="font-mono text-white/60 text-[10px] uppercase tracking-widest">{s.label}</div>
-                  <div className="font-mono text-white/50 text-[10px] uppercase tracking-widest mt-0.5">{s.sub}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ); })()}
-
-        {/* ── Beat 5: DATA ANALYTICS ─────────────────────────────────────────── */}
-        {(() => { const { opacity, y } = vis('analytics'); return opacity > 0.01 && (
-          <div
-            className="absolute inset-0 pointer-events-none flex flex-col items-center"
-            style={{ opacity, transform: `translateY(${y}px)` }}
-          >
-            {/* Top label */}
-            <div className="pt-[10vh] flex flex-col items-center">
-              {eyebrow(5, 'Data Analytics', 'center')}
-              <h2
-                className="font-display font-black uppercase italic leading-none tracking-tighter text-center"
-                style={{ fontSize: 'clamp(1.8rem, 4vw, 3.5rem)', color: 'rgba(255,255,255,0.92)' }}
-              >
-                5 YEARS<br /><span style={{ color: 'rgba(255,255,255,0.40)' }}>DOCUMENTED</span>
-              </h2>
-            </div>
-
-            {/* Timeline bars - bottom half */}
-            <div
-              className="absolute bottom-[8%] left-4 right-4 md:left-[8%] md:right-[8%] flex flex-col gap-3"
-              style={{ maxWidth: '680px', margin: '0 auto', left: 0, right: 0, position: 'absolute', bottom: '8%' }}
-            >
-              {YEAR_DATA.map((row, i) => {
-                const revealed = opacity > 0.25;
-                return (
-                  <div key={row.year} className="flex items-center gap-3 md:gap-4">
-                    <span className="font-mono text-[11px] md:text-xs text-white/55 w-9 md:w-10 text-right tracking-widest flex-shrink-0">
-                      {row.year}
-                    </span>
-                    <div className="flex-1 h-[6px] md:h-[7px] bg-white/5 overflow-hidden">
-                      <div
-                        style={{
-                          height: '100%',
-                          background: `linear-gradient(to right, rgba(${ACCENT_RGB},0.9), rgba(${ACCENT_RGB},0.5))`,
-                          width: revealed ? `${row.score}%` : '0%',
-                          transition: `width 1s cubic-bezier(0.16,1,0.3,1) ${i * 0.12}s`,
-                        }}
-                      />
-                    </div>
-                    <div className="flex items-baseline gap-2 flex-shrink-0">
-                      <span className="font-display font-black italic text-sm md:text-base" style={{ color: ACCENT }}>{row.score}</span>
-                      <span className="font-mono text-[10px] text-white/50 uppercase tracking-widest hidden sm:inline">{row.label}</span>
-                    </div>
-                  </div>
-                );
-              })}
-              <p className="font-mono text-[10px] text-white/50 uppercase tracking-[0.3em] mt-4" style={{ opacity: opacity > 0.3 ? 1 : 0, transition: 'opacity 0.5s ease' }}>
-                Self-rated style scores — illustrative, not measured
-              </p>
-            </div>
-          </div>
-        ); })()}
-
-        {/* ── Beat 6: CTA ────────────────────────────────────────────────────── */}
+        {/* ── Beat 5: CTA ────────────────────────────────────────────────────── */}
         {(() => { const { opacity, y } = vis('cta'); return opacity > 0.01 && (
           <div
             className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pointer-events-none"
@@ -686,7 +640,8 @@ const FootballScrollSequence: React.FC = () => {
               EXPLORE<br /><span style={{ color: 'rgba(255,255,255,0.40)' }}>THE JOURNEY</span>
             </h2>
             <p className="font-mono uppercase tracking-[0.25em] text-xs mb-10" style={{ color: 'rgba(255,255,255,0.55)' }}>
-              50+ highlights. Every touch documented.
+              {FACTS.totalClips} clips
+              {FACTS.firstYear && FACTS.latestYear ? `, ${FACTS.firstYear}–${FACTS.latestYear}` : ''}
             </p>
             <a
               href="#highlights"
