@@ -104,6 +104,96 @@ ok('no duplicate video titles',
     return titles.some((t) => titles.filter((x) => x === t).length > 1);
   })());
 
+// ── UI repair pass: coverage, honesty and correctness ─────────────────────
+// Several fixes are *described* in comments that name the thing they removed,
+// so assertions below test code with comments stripped.
+const code = (src) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+const nav       = read('components/Navigation.tsx');
+const hero      = read('components/Hero.tsx');
+const logo      = read('components/Logo.tsx');
+const journey   = read('components/FootballScrollSequence.tsx');
+const player    = read('components/VideoPlayer.tsx');
+const reel      = read('components/showcase/FeaturedReel.tsx');
+const grid      = read('components/showcase/ArchiveGrid.tsx');
+const showcase  = read('components/showcase/VideoShowcase.tsx');
+const app       = read('App.tsx');
+
+// Nothing covered: full-height boxes must use svh, never 100vh.
+for (const [name, src] of [['Hero', hero], ['journey', journey], ['reel pin', reel], ['App', app]]) {
+  ok(`${name} has no h-screen (100vh hides content under mobile chrome)`,
+    !/\bh-screen\b|\bmin-h-screen\b/.test(src));
+}
+ok('index.html sets scroll-padding-top so anchors clear the nav',
+  /scroll-padding-top/.test(html));
+
+// The nav logo must resolve under both deploy bases, i.e. out of public/.
+ok('logo is served from public/ via BASE_URL, not /assets/',
+  logo.includes('import.meta.env.BASE_URL') && !logo.includes('/assets/logos/'));
+ok('public/favicon.svg still present (the logo source)', !missing('public/favicon.svg'));
+
+// Anchors must be measured, not derived from offsetTop.
+ok('nav anchors do not use offsetTop (wrong under the GSAP pin)',
+  !/offsetTop/.test(code(nav)));
+ok('nav reads the --nav-height token rather than a hardcoded offset',
+  nav.includes('--nav-height'));
+
+// One owner for the scroll lock.
+ok('useScrollLock exists', !missing('components/useScrollLock.ts'));
+for (const [name, src] of [['Navigation', nav], ['VideoShowcase', showcase], ['VideoPlayer', player]]) {
+  ok(`${name} does not set body.style.overflow directly`,
+    !/body\.style\.overflow/.test(src));
+}
+
+// The player must not reach out and restyle the nav.
+ok('player hides the nav via a data attribute, not nav.style.display',
+  !/nav\.style\.display/.test(code(player)) && player.includes('playerOpen'));
+ok('player fullscreens its own container, not documentElement',
+  !/documentElement\.requestFullscreen/.test(player));
+ok('player control timer is held in a ref, not state',
+  player.includes('hideTimerRef') && !/\[isPlaying, controlsTimeout\]/.test(player));
+ok('player reserves the controls strip so it cannot cover the clip',
+  player.includes('controlsHeight'));
+
+// The journey must stay short, pausable and reduced-motion aware.
+const scrollVh = Number((journey.match(/const SCROLL_VH\s*=\s*(\d+)/) || [])[1]);
+ok('journey is at most 350vh (it was 700)',
+  Number.isFinite(scrollVh) && scrollVh <= 350, `SCROLL_VH=${scrollVh}`);
+ok('journey animation is gated on visibility',
+  journey.includes('IntersectionObserver'));
+ok('journey honours prefers-reduced-motion',
+  journey.includes('usePrefersReducedMotion'));
+ok('journey offers a skip to the videos',
+  /Skip to videos/i.test(journey));
+
+// Stated numbers come from the data, not from literals.
+ok('archive facts module present', !missing('data/archiveFacts.ts'));
+ok('no invented MILESTONES block in constants',
+  !constants.includes('hoursTrained') && !constants.includes('passionLevel'));
+ok('journey figures come from deriveArchiveFacts',
+  journey.includes('deriveArchiveFacts'));
+for (const dead of ['const SKILLS', 'const YEAR_DATA', 'const PERF_STATS']) {
+  ok(`no ${dead} table of invented scores`, !code(journey).includes(dead));
+}
+ok('canvas draws no invented telemetry text', !/fillText\(/.test(code(journey)));
+ok('hero renders no fake tracking readout', !/TRACKING_POSITION/.test(code(hero)));
+ok('journey eyebrows render their label, not a chapter counter',
+  !/Chapter_0/.test(code(journey)));
+
+// Archive controls must match the data that exists.
+ok('archive has a search control', /archive-search/.test(grid));
+ok('archive has no sort-by-date/rating (42 of 53 clips lack both)',
+  !/sortBy|sortOrder/.test(grid));
+ok('no machine-speak labels left in the archive',
+  !/_Units_Logged|No_Signals_In_This_Channel|Reset_Filters|Load_\+/.test(grid));
+
+// Shareable clips.
+ok('open clip is reflected in the URL hash', showcase.includes('#clip/') || showcase.includes('clip/${'));
+
+// One contact surface.
+ok('no duplicate #connect CTA section in App', !app.includes('id="connect"'));
+
 console.log('');
 if (failures.length) {
   console.error(`Guard failed: ${failures.length} invariant(s) broken`);
