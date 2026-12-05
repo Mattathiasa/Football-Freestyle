@@ -411,6 +411,11 @@ const FootballScrollSequence: React.FC = () => {
     };
   }, [handleResize, handleScroll]);
 
+  const goToHighlights = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    document.getElementById('highlights')?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
   // Helper: get opacity + y for a beat
   const vis = (id: string) => {
     const b = BEATS.find(x => x.id === id)!;
@@ -422,6 +427,7 @@ const FootballScrollSequence: React.FC = () => {
   // Bars read against the largest category, not the whole archive: as a share
   // of 53 the single-clip categories were a 2% sliver no one could see.
   const peakCategory = FACTS.categories[0]?.count ?? 1;
+  const skipVisible = dp > 0.03 && dp < 0.84;
 
   return (
     <section
@@ -649,7 +655,7 @@ const FootballScrollSequence: React.FC = () => {
             </p>
             <a
               href="#highlights"
-              onClick={e => { e.preventDefault(); document.getElementById('highlights')?.scrollIntoView({ behavior: 'smooth' }); }}
+              onClick={goToHighlights}
               className="font-display font-black italic uppercase tracking-[0.3em] border no-underline transition-colors duration-300"
               style={{
                 pointerEvents: 'auto',
@@ -677,6 +683,24 @@ const FootballScrollSequence: React.FC = () => {
           </span>
           <div style={{ width: 1, height: 40, background: `linear-gradient(to bottom, rgba(${ACCENT_RGB},0.45), transparent)` }} />
         </div>
+
+        {/* Escape hatch: the clips are the point, so there is always a way
+            straight to them without scrolling the whole section. Hidden during
+            the closing CTA beat, which already offers the same jump. */}
+        <a
+          href="#highlights"
+          onClick={goToHighlights}
+          aria-hidden={!skipVisible}
+          tabIndex={skipVisible ? 0 : -1}
+          className={`absolute bottom-5 right-4 md:bottom-8 md:right-8 z-20 flex items-center gap-2 px-4 py-2.5 glass border-[#CCFF00]/25 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-[#CCFF00] no-underline transition-opacity duration-500 hover:bg-[#CCFF00] hover:text-black ${
+            skipVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
+        >
+          Skip to videos
+          <svg className="w-3 h-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
+          </svg>
+        </a>
 
         {/* Progress dots */}
         <div className="absolute left-1/2 -translate-x-1/2 bottom-7 flex flex-row gap-2 md:left-auto md:translate-x-0 md:bottom-auto md:right-6 md:top-1/2 md:-translate-y-1/2 md:flex-col pointer-events-none">
