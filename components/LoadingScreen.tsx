@@ -18,7 +18,7 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ visible, onLoadingComplet
     let completedTasks = 0;
     let cancelled = false;
 
-    setCurrentTask('Warming thumbnails...');
+    setCurrentTask('Loading clips…');
 
     const warmThumbnails = async () => {
       const thumbnailPromises = HIGHLIGHTS.map(async (highlight) => {
@@ -136,7 +136,7 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ visible, onLoadingComplet
         <div className="text-center mb-8">
           <p className="text-white font-mono text-sm mb-2">{currentTask}</p>
           <div className="flex items-center justify-center gap-4 text-xs text-white/50 font-mono">
-            <span>Videos: {HIGHLIGHTS.length} archived</span>
+            <span>{HIGHLIGHTS.length} clips in the archive</span>
           </div>
         </div>
 

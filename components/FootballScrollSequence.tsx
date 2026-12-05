@@ -302,27 +302,18 @@ function renderFrame(
       ctx.stroke();
     });
 
-    if (dataPct > 0.45) {
-      const la  = clamp((dataPct - 0.45) / 0.28, 0, 1);
-      const fSz = Math.round(clamp(R * 0.09, 8, 12));
-      ctx.textAlign = 'center';
-      ctx.fillStyle = `rgba(${ACCENT_RGB},${la * 0.70})`;
-      ctx.font = `${fSz}px 'JetBrains Mono', monospace`;
-      ctx.fillText('SUBJECT_LOCKED', cx, cy - bDist - 14);
-      ctx.fillStyle = `rgba(255,255,255,${la * 0.25})`;
-      ctx.font = `${fSz - 1}px 'JetBrains Mono', monospace`;
-      ctx.fillText(`VELOCITY: ${(88.2 + Math.sin(elapsed * 2.8) * 1.4).toFixed(1)} km/h`, cx, cy + bDist + 22);
-    }
   }
 }
 
 // ─── Shared overlay styles ────────────────────────────────────────────────────
 
-const eyebrow = (n: number, label: string, align: 'left' | 'center' | 'right' = 'left') => (
+// The label argument used to be ignored: every eyebrow rendered "Chapter_0n",
+// so the reader got a counter instead of being told what they were looking at.
+const eyebrow = (label: string, align: 'left' | 'center' | 'right' = 'left') => (
   <div className={`flex items-center gap-3 mb-5 ${align === 'center' ? 'justify-center' : align === 'right' ? 'justify-end' : ''}`}>
     {align !== 'right'  && <div className="w-6 h-px" style={{ background: ACCENT }} />}
-    <span className="font-mono text-[11px] uppercase tracking-[0.55em]" style={{ color: ACCENT }}>
-      Chapter_0{n}
+    <span className="font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: ACCENT }}>
+      {label}
     </span>
     {align !== 'left' && <div className="w-6 h-px" style={{ background: ACCENT }} />}
   </div>
@@ -502,7 +493,7 @@ const FootballScrollSequence: React.FC = () => {
             className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-6 pt-[calc(var(--nav-height)+1rem)] pb-24"
             style={{ opacity, transform: `translateY(${y}px)` }}
           >
-            {eyebrow(1, 'The Beautiful Game', 'center')}
+            {eyebrow('The Beautiful Game', 'center')}
             <h2
               className="font-display font-black uppercase italic leading-none tracking-tighter text-white/92 mb-6"
               style={{ fontSize: 'clamp(3.2rem, 9.5vw, 8.5rem)' }}
@@ -523,7 +514,7 @@ const FootballScrollSequence: React.FC = () => {
               className="absolute top-1/2 left-[5%] -translate-y-1/2 hidden md:flex flex-col pointer-events-none"
               style={{ opacity, transform: `translateY(calc(-50% + ${y}px))`, maxWidth: '28vw' }}
             >
-              {eyebrow(2, 'Player Profile')}
+              {eyebrow('Player Profile')}
               <h2
                 className="font-display font-black uppercase italic leading-none tracking-tighter mb-4"
                 style={{ fontSize: 'clamp(2.2rem, 4vw, 3.8rem)', color: 'rgba(255,255,255,0.92)' }}
@@ -565,7 +556,7 @@ const FootballScrollSequence: React.FC = () => {
               className="absolute top-[calc(var(--nav-height)+1rem)] left-4 right-4 flex flex-col items-center text-center md:hidden pointer-events-none"
               style={{ opacity, transform: `translateY(${y}px)` }}
             >
-              {eyebrow(2, 'Player Profile', 'center')}
+              {eyebrow('Player Profile', 'center')}
               <h2
                 className="font-display font-black uppercase italic leading-none tracking-tighter mb-3"
                 style={{ fontSize: 'clamp(2.2rem, 8vw, 3.5rem)', color: 'rgba(255,255,255,0.92)' }}
@@ -597,7 +588,7 @@ const FootballScrollSequence: React.FC = () => {
             className="absolute inset-0 pointer-events-none flex flex-col justify-end items-center px-6 pt-[calc(var(--nav-height)+1rem)] pb-28"
             style={{ opacity, transform: `translateY(${y}px)` }}
           >
-            {eyebrow(3, 'By The Numbers', 'center')}
+            {eyebrow('By The Numbers', 'center')}
             <h2
               className="font-display font-black uppercase italic leading-none tracking-tighter mb-6 text-center"
               style={{ fontSize: 'clamp(1.75rem, 4vw, 3rem)', color: 'rgba(255,255,255,0.92)' }}
@@ -639,7 +630,7 @@ const FootballScrollSequence: React.FC = () => {
               className="absolute top-1/2 right-[7%] -translate-y-1/2 hidden md:flex flex-col pointer-events-none"
               style={{ opacity, transform: `translateY(calc(-50% + ${y}px))`, width: 'min(30vw, 400px)' }}
             >
-              {eyebrow(4, 'Archive Breakdown', 'right')}
+              {eyebrow('Archive Breakdown', 'right')}
               <h2
                 className="font-display font-black uppercase italic leading-none tracking-tighter mb-7 text-right"
                 style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.75rem)', color: 'rgba(255,255,255,0.92)' }}
@@ -674,7 +665,7 @@ const FootballScrollSequence: React.FC = () => {
               className="absolute bottom-28 left-4 right-4 flex flex-col md:hidden pointer-events-none"
               style={{ opacity, transform: `translateY(${y}px)` }}
             >
-              {eyebrow(4, 'Archive Breakdown')}
+              {eyebrow('Archive Breakdown')}
               <div className="grid grid-cols-2 gap-2">
                 {FACTS.categories.map(cat => (
                   <div key={cat.name} className="glass px-3 py-2 border-white/5 flex items-baseline justify-between gap-2">
@@ -693,7 +684,7 @@ const FootballScrollSequence: React.FC = () => {
             className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pointer-events-none pt-[calc(var(--nav-height)+1rem)] pb-24"
             style={{ opacity, transform: `translateY(${y}px)` }}
           >
-            {eyebrow(6, 'The Archive', 'center')}
+            {eyebrow('The Archive', 'center')}
             <h2
               className="font-display font-black uppercase italic leading-none tracking-tighter mb-6"
               style={{ fontSize: 'clamp(3rem, 9vw, 8rem)', color: 'rgba(255,255,255,0.92)' }}

@@ -22,8 +22,7 @@ interface ArchiveGridProps {
  * archive to the bottom and looked broken. Across 53 similarly-named clips,
  * search is the control that actually finds something.
  */
-const pillLabel = (name: string, count: number) =>
-  `${name.replace(/\s+/g, '_')}_${count}`;
+const pillLabel = (name: string, count: number) => `${name} · ${count}`;
 
 const matchesQuery = (clip: Highlight, query: string): boolean => {
   if (query === '') return true;
@@ -118,7 +117,7 @@ const ArchiveGrid: React.FC<ArchiveGridProps> = ({ clips, onOpen }) => {
             <div className="flex items-center gap-4 mb-4 md:mb-6">
               <div className="w-8 md:w-12 h-[2px] bg-[#CCFF00]" />
               <span className="text-[#CCFF00] font-mono tracking-[0.3em] md:tracking-[0.4em] text-[10px] md:text-xs font-bold uppercase">
-                Tactical Feed
+                The Archive
               </span>
             </div>
             <h2 className="font-display text-4xl md:text-5xl lg:text-8xl font-black italic tracking-tighter uppercase leading-[0.85] text-white">
@@ -128,7 +127,9 @@ const ArchiveGrid: React.FC<ArchiveGridProps> = ({ clips, onOpen }) => {
             <div className="mt-4 flex items-center gap-2">
               <div className="w-6 md:w-8 h-[1px] bg-[#CCFF00]" />
               <span className="text-white/60 font-mono text-[10px] md:text-xs uppercase tracking-[0.3em]">
-                {matched.length}_Units_Logged{filter !== 'All' ? ` // Channel: ${filter}` : ''}
+                {matched.length} {matched.length === 1 ? 'clip' : 'clips'}
+                {filter !== 'All' ? ` in ${filter}` : ''}
+                {deferredQuery !== '' ? ` matching “${deferredQuery}”` : ''}
               </span>
             </div>
           </div>
@@ -220,7 +221,7 @@ className={`px-3 py-1.5 font-mono text-[10px] lg:text-[11px] font-bold uppercase
         ) : (
           <div className="glass rounded-2xl py-20 flex flex-col items-center gap-6">
             <span className="font-mono text-xs text-white/60 uppercase tracking-[0.3em]">
-              No_Signals_In_This_Channel
+              Nothing matches that
             </span>
             <button
               onClick={() => {
@@ -229,7 +230,7 @@ className={`px-3 py-1.5 font-mono text-[10px] lg:text-[11px] font-bold uppercase
               }}
               className="px-6 py-3 bg-[#CCFF00] text-black font-mono text-[10px] font-bold uppercase tracking-widest hover:shadow-[0_0_15px_rgba(204,255,0,0.5)] transition-shadow"
             >
-              Reset_Filters
+              Clear filters
             </button>
           </div>
         )}
@@ -240,10 +241,10 @@ className={`px-3 py-1.5 font-mono text-[10px] lg:text-[11px] font-bold uppercase
               onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
               className="px-10 py-4 glass border-white/20 text-white font-mono text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-[#CCFF00] hover:text-black transition-all duration-300"
             >
-              Load_+{Math.min(PAGE_SIZE, remaining)}
+              Load {Math.min(PAGE_SIZE, remaining)} more
             </button>
             <span className="font-mono text-[10px] text-white/50 uppercase tracking-[0.3em]">
-              {visible.length} / {matched.length} Units
+              Showing {visible.length} of {matched.length}
             </span>
           </div>
         )}

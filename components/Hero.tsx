@@ -49,15 +49,12 @@ const Hero: React.FC = () => {
         tabIndex={-1}
       />
 
-      {/* Futuristic Tactical Overlays */}
+      {/* Accent rules. The telemetry readout that used to sit here
+          ("ANALYZING_FLUIDITY", "TRACKING_POSITION_X: 104.22") was invented
+          numbers dressed as instrumentation. */}
       <div className="absolute inset-0 pointer-events-none z-10 opacity-20">
          <div className="absolute top-[20%] left-[10%] w-[1px] h-[40%] bg-[#CCFF00]" />
          <div className="absolute top-[10%] right-[10%] w-[20%] h-[1px] bg-[#CCFF00]" />
-         <div className="absolute bottom-[20%] left-[5%] text-[#CCFF00] font-mono text-[8px] flex flex-col gap-1">
-            <span>// ANALYZING_FLUIDITY...</span>
-            <span>// TRACKING_POSITION_X: 104.22</span>
-            <span>// TRACKING_POSITION_Y: 88.01</span>
-         </div>
       </div>
 
       <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black" />

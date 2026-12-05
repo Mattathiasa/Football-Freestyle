@@ -220,7 +220,7 @@ const FeaturedReel: React.FC<FeaturedReelProps> = ({ clips, onOpen }) => {
           <div className="flex items-center gap-4 mb-4">
             <div className="w-8 md:w-12 h-[2px] bg-[#CCFF00]" />
             <span className="text-[#CCFF00] font-mono tracking-[0.3em] md:tracking-[0.4em] text-[10px] md:text-xs font-bold uppercase">
-              Featured_Reel // Best_Transmissions
+              Featured
             </span>
           </div>
           <h2 className="font-display text-4xl md:text-6xl lg:text-7xl font-black italic tracking-tighter uppercase leading-[0.85] text-white">
