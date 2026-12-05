@@ -21,96 +21,63 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
   const [showInfo, setShowInfo] = useState(false);
   const [isReady, setIsReady] = useState(false);
   const [showControls, setShowControls] = useState(true);
-  const [controlsTimeout, setControlsTimeout] = useState<NodeJS.Timeout | null>(null);
-  const [lastMouseMove, setLastMouseMove] = useState(Date.now());
+
+  // The auto-hide timer lives in a ref, not state: as state it was its own
+  // effect dependency, so every render re-ran the effect and allocated a fresh
+  // 3s timeout. A ref keeps the handle without feeding the render loop.
+  const hideTimerRef = useRef<number | null>(null);
+  const isPlayingRef = useRef(false);
 
   // Play/Pause toggle
   const togglePlayPause = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    if (isPlaying) {
-      video.pause();
+    if (video.paused) {
+      video.play().catch(() => {});
     } else {
-      video.play().catch(console.error);
+      video.pause();
     }
-  }, [isPlaying]);
+  }, []);
 
-  // Show/hide controls logic
+  const clearHideTimer = useCallback(() => {
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, []);
+
+  // Controls only fade while something is actually playing; a paused video
+  // keeps them up so the player never looks frozen with no way out.
+  const armHideTimer = useCallback(() => {
+    clearHideTimer();
+    if (!isPlayingRef.current) return;
+    hideTimerRef.current = window.setTimeout(() => setShowControls(false), 3000);
+  }, [clearHideTimer]);
+
   const showControlsTemporarily = useCallback(() => {
     setShowControls(true);
-    setLastMouseMove(Date.now());
-    
-    // Clear existing timeout
-    if (controlsTimeout) {
-      clearTimeout(controlsTimeout);
-    }
-    
-    // Set new timeout to hide controls after 3 seconds
-    const newTimeout = setTimeout(() => {
-      setShowControls(false);
-    }, 3000);
-    
-    setControlsTimeout(newTimeout);
-  }, [controlsTimeout]);
+    armHideTimer();
+  }, [armHideTimer]);
 
-  // Handle mouse movement
-  const handleMouseMove = useCallback(() => {
-    setLastMouseMove(Date.now());
-    if (!showControls) {
-      showControlsTemporarily();
-    } else {
-      // Reset timeout if controls are already visible
-      if (controlsTimeout) {
-        clearTimeout(controlsTimeout);
-      }
-      const newTimeout = setTimeout(() => {
-        setShowControls(false);
-      }, 3000);
-      setControlsTimeout(newTimeout);
-    }
-  }, [showControls, showControlsTemporarily, controlsTimeout]);
-
-  // Handle video container click - only show controls, don't toggle play/pause
+  // Clicking the video area reveals the controls; it must not also toggle
+  // playback, or the first tap on mobile would pause what you came to watch.
   const handleVideoContainerClick = useCallback((e: React.MouseEvent) => {
-    // Don't trigger if clicking on controls
-    if ((e.target as HTMLElement).closest('.video-controls')) {
-      return;
-    }
-    
-    // Only show controls when clicking video area
-    if (!showControls) {
-      showControlsTemporarily();
-    }
-  }, [showControls, showControlsTemporarily]);
+    if ((e.target as HTMLElement).closest('.video-controls')) return;
+    showControlsTemporarily();
+  }, [showControlsTemporarily]);
 
-  // Hide controls when video starts playing (after 3 seconds)
   useEffect(() => {
-    if (isPlaying && showControls) {
-      // Clear any existing timeout
-      if (controlsTimeout) {
-        clearTimeout(controlsTimeout);
-      }
-      
-      // Set timeout to hide controls after 3 seconds of playing
-      const newTimeout = setTimeout(() => {
-        setShowControls(false);
-      }, 3000);
-      
-      setControlsTimeout(newTimeout);
-    }
-  }, [isPlaying, controlsTimeout]);
-
-  // Show controls when video is paused and clear timeout
-  useEffect(() => {
-    if (!isPlaying) {
+    isPlayingRef.current = isPlaying;
+    if (isPlaying) {
+      armHideTimer();
+    } else {
+      clearHideTimer();
       setShowControls(true);
-      if (controlsTimeout) {
-        clearTimeout(controlsTimeout);
-        setControlsTimeout(null);
-      }
     }
-  }, [isPlaying, controlsTimeout]);
+  }, [isPlaying, armHideTimer, clearHideTimer]);
+
+  useEffect(() => clearHideTimer, [clearHideTimer]);
 
   // Hide navigation when video player is mounted
   useEffect(() => {
@@ -128,28 +95,11 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
     };
   }, []);
 
-  // Mouse movement tracking
+  // Stable callback, so this binds once instead of on every render.
   useEffect(() => {
-    const handleGlobalMouseMove = () => {
-      handleMouseMove();
-    };
-
-    // Add mouse move listener to the entire video player
-    document.addEventListener('mousemove', handleGlobalMouseMove);
-    
-    return () => {
-      document.removeEventListener('mousemove', handleGlobalMouseMove);
-    };
-  }, [handleMouseMove]);
-
-  // Clean up timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (controlsTimeout) {
-        clearTimeout(controlsTimeout);
-      }
-    };
-  }, [controlsTimeout]);
+    document.addEventListener('mousemove', showControlsTemporarily);
+    return () => document.removeEventListener('mousemove', showControlsTemporarily);
+  }, [showControlsTemporarily]);
 
   // Format time helper
   const formatTime = (time: number) => {
@@ -433,7 +383,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ highlight, onClose }) => {
       <div 
         className="relative w-full h-full flex items-center justify-center cursor-pointer"
         onClick={handleVideoContainerClick}
-        onMouseMove={handleMouseMove}
+        onMouseMove={showControlsTemporarily}
       >
         {!isReady && (
           <div className="absolute inset-0 flex items-center justify-center z-10">
